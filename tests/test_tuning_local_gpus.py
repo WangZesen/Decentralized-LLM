@@ -146,3 +146,8 @@ def test_controller_rejects_invalid_local_gpu_lists(indices: list) -> None:
 def test_controller_defaults_to_all_visible_gpus() -> None:
     assert Controller().local_gpus is None
     assert Controller(local_gpus=[2, 0]).local_gpus == [2, 0]
+
+
+def test_unset_mask_discovers_all_exposed_gpu_uuids(visible_gpus: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    assert discover_gpus()["gpu_ids"] == visible_gpus

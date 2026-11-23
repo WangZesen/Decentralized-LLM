@@ -1,0 +1,111 @@
+{
+  "date": "2026-11-05",
+  "images": {
+    "decentralized-llm:a100-cu130": {
+      "id": "sha256:98463065a61e344e9ffbffdbecae86ec656e0e2efe3095e18fc1a5585a2d74b8",
+      "unpacked_bytes": 6342457339,
+      "platform": "linux/amd64"
+    },
+    "zesenwang/decentralized-llm:a100-cu130-20m-20tpp": {
+      "id": "sha256:779bace44b88f64a22c9b854378cd3693767b01b5fa58d3c2d49903f2916b30d",
+      "unpacked_bytes": 7557055983,
+      "platform": "linux/amd64"
+    }
+  },
+  "publication": {
+    "tag": "zesenwang/decentralized-llm:a100-cu130-20m-20tpp",
+    "manifest_digest": "sha256:8d39a5011a40b555f5f20e4f8615fee2dd09af61d3eac1513487498f68c30ac7",
+    "config_digest": "sha256:779bace44b88f64a22c9b854378cd3693767b01b5fa58d3c2d49903f2916b30d",
+    "compressed_layer_bytes": 4139191711,
+    "remote_tag_and_content_digest_verified": true
+  },
+  "changes": [
+    "Restore allowlisted container variables for SSH shells and command entry points using a private startup capture.",
+    "Prepend installed Python environment in interactive and noninteractive root Bash sessions.",
+    "Auto-discover packaged cache when TUNING_CACHE_DIR is absent; preserve explicit choices and frozen studies.",
+    "Keep automatic CUDA discovery without a user mask and log selected GPU UUIDs.",
+    "Report recognized R2 HTTP/error codes without SDK messages, request URLs, or credentials."
+  ],
+  "ssh_integration": {
+    "image": "zesenwang/decentralized-llm:a100-cu130-20m-20tpp",
+    "no_bundled_host_keys": true,
+    "direct_sshd_entrypoint_login": true,
+    "unique_host_keys_per_container": true,
+    "restart_preserves_keys_and_login": true,
+    "sshd_config_validation": true,
+    "package_diversion": true,
+    "private_host_key_mode": "600",
+    "ssh_python_and_tuning_environment": true,
+    "clean_process_environment_recovery": true,
+    "private_environment_mode": "600",
+    "unset_cuda_mask_preserved": true,
+    "gpu_used": false
+  },
+  "full_cache_and_gpu_discovery": {
+    "full_cache_verified": true,
+    "auto_cache_with_environment_unset": true,
+    "no_data_copy": true,
+    "cuda_visible_devices_unset": true,
+    "visible_gpus": [
+      "GPU-d9c51a96-168d-af4e-e190-371b85e3c6e6"
+    ],
+    "gpu_name": "NVIDIA RTX 5000 Ada Generation",
+    "sync_spec_jobs": 99,
+    "source_sha256": "f42db855a09227da909f6c95ad45917700b3315ef6e79117b7a494b838bf6d07",
+    "lock_sha256": "8b274da0261a03ef1e6a889eb40ae48502f053b53e38fcf6ffcacdb2832fed2f"
+  },
+  "live_r2_compiled_smoke": {
+    "container": "tuning-startup-validation-20261105165118",
+    "container_id": "e32294088d76cb0bd354ee06b4c3b9f7a3e95b5d18ba6ff330501eb376a20544",
+    "spec_uri": "s3://decentralized-llm/tuning/validation-sync-startup-20261105T165117Z-4be229b7766c/spec.yaml",
+    "results_parent": "s3://decentralized-llm/tuning/validation-sync-startup-20261105T165117Z-4be229b7766c/runs",
+    "cuda_visible_devices_supplied": false,
+    "gpu_device": 1,
+    "bounded_training_tokens": 163840,
+    "validation_tokens": 16384,
+    "image": "zesenwang/decentralized-llm:a100-cu130-20m-20tpp",
+    "state": "complete",
+    "final_upload": "complete",
+    "run_uri": "s3://decentralized-llm/tuning/validation-sync-startup-20261105T165117Z-4be229b7766c/runs/20261105T165124Z-34ec78ad93ad",
+    "restored_files": 30,
+    "restored_bytes": 233098,
+    "secrets_absent_from_restored_artifacts": true,
+    "automatic_gpu_pool": [
+      "GPU-d9c51a96-168d-af4e-e190-371b85e3c6e6"
+    ],
+    "trial_cuda_visible_devices": "GPU-d9c51a96-168d-af4e-e190-371b85e3c6e6",
+    "final_writable_bytes": 67819104,
+    "peak_writable_measured": false,
+    "execution": {
+      "backend": "a100",
+      "compile": true,
+      "compile_mode": "default",
+      "compile_scope": "model",
+      "projection_fusion": true,
+      "fused_rope": true,
+      "sdpa_backend": "auto",
+      "reason": "experimental A100 kernels on Ada (SM89), 20M preset",
+      "update_capture": true
+    },
+    "steps": 5,
+    "compiled_graphs": 2,
+    "first_update_seconds": 27.336230371147394,
+    "no_data_copy": true
+  },
+  "checks": {
+    "cpu_tests_passed": 1234,
+    "cuda_tests_deselected": 81,
+    "ruff_lint": true,
+    "ruff_format": true,
+    "pyright": true,
+    "dockerfile_checks": true,
+    "shell_syntax": true,
+    "real_credentials_absent_from_image_metadata": true
+  },
+  "limits": [
+    "Actual updated-image Vast/A100 startup remains unverified; SSH and compiled GPU validation were local.",
+    "The compiled smoke used a bounded cache with truncated validation; full-cache integrity was checked separately.",
+    "Full 20-TPP campaign peak writable usage and Vast quota accounting remain unmeasured.",
+    "Source provenance changed; existing studies must continue with their original image."
+  ]
+}

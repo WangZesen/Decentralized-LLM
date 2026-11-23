@@ -1,0 +1,11 @@
+# syntax=docker/dockerfile:1
+# The build context must be ONE published token-cache directory, not the repo.
+ARG RUNTIME_IMAGE=decentralized-llm:a100-cu130
+FROM ${RUNTIME_IMAGE} AS validated
+COPY . /opt/token-cache/
+# Validate manifest identity, shard sizes and checksums without network access.
+RUN --network=none python -c 'from pathlib import Path; from decentralized_llm.data.cache import TokenCache; cache = TokenCache(Path("/opt/token-cache")); cache.verify(); print(cache.manifest["identity"], {name: split["tokens"] for name, split in cache.manifest["splits"].items()})'
+
+# This artifact carries data only; compose it with a runtime before running it.
+FROM scratch AS data
+COPY --link --from=validated /opt/token-cache/ /opt/token-cache/

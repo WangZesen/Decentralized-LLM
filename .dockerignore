@@ -1,0 +1,21 @@
+# Send only image inputs, never local data, environments, runs, or credentials.
+*
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!uv.lock
+!.python-version
+!README.md
+!docker/
+!docker/sshd-with-hostkeys
+!docker/tuning-profile.sh
+!src/
+!src/**
+!configs/
+!configs/**
+**/__pycache__/
+**/*.py[cod]
+configs/local/
+**/.env*
+**/*.pem
+**/*.key

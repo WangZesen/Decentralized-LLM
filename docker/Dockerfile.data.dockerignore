@@ -1,0 +1,10 @@
+# Override the repository's context filter when packaging a cache directory.
+*
+!manifest.json
+!*.bin
+!tokenizer/
+!tokenizer/**
+**/__pycache__/
+**/.env*
+**/*.pem
+**/*.key

@@ -760,6 +760,13 @@ def execute(
     if existing is not None:
         validate_cached(existing)
     pool = resolve_local_gpu_pool(spec, base, existing, action)
+    if pool is not None:
+        logger.info(
+            "Local CUDA pool: {} device(s), UUIDs {}; visibility {}",
+            len(pool["gpu_ids"]),
+            ", ".join(pool["gpu_ids"]),
+            "automatic" if "CUDA_VISIBLE_DEVICES" not in os.environ else "explicit CUDA_VISIBLE_DEVICES",
+        )
     # All first-phase configurations are validated even for a dry run.
     for candidate in expand(base, spec.phases[0]):
         config = Config.model_validate(candidate["config"])

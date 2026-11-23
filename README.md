@@ -54,6 +54,23 @@ For compiled execution, configure the host C/C++ compilers using the
 [toolchain setup guide](docs/toolchain-setup.md). It covers per-architecture local
 settings, compiler modules, verification, and retrying a failed run.
 
+## Docker tuning on Vast.ai
+
+The [A100 container guide](docs/vast-ai.md) covers building the image and configuring
+a Vast.ai template with automatic dataset preparation, a tuning specification supplied
+by HTTPS or private Cloudflare R2, and SSH access for monitoring. Each R2 specification
+upload creates an experiment folder that also holds its runs' results. Snapshots
+upload every 15 minutes by default and at completion, with a separate retry command
+for failed uploads. The published image is
+`zesenwang/decentralized-llm:a100-cu130-20m-20tpp`.
+The guide also covers building reusable data images with different token counts and
+composing one with the runtime image. The
+[20M packed A100 sweep](configs/tunings/20m-awc-8w-ring-a100.yaml) uses one physical GPU
+per trial, eight logical workers, and checkpoint-free tuning. The image installs its
+environment at build time; the default C4 dataset and TinyLlama tokenizer need no
+Hugging Face token. The deployment disk target is 10 GB; see the guide for measured
+usage and validation limits.
+
 ## Configuration and preparation
 
 Configuration starts with built-in defaults, then local execution defaults, then

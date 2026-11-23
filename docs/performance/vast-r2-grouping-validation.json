@@ -1,0 +1,108 @@
+{
+  "date": "2026-11-05",
+  "images": {
+    "decentralized-llm:a100-cu130": {
+      "id": "sha256:e4292e3ecb769c4770af304b96bc150b1bb9659ddf9406cb391e31feebbcc20e",
+      "unpacked_bytes": 6341178826,
+      "platform": "linux/amd64"
+    },
+    "zesenwang/decentralized-llm:a100-cu130-20m-20tpp": {
+      "id": "sha256:9478141bbe938fe960b7105db2063853ff8ebe129035e834e02d9146440b8e67",
+      "unpacked_bytes": 7555777470,
+      "platform": "linux/amd64"
+    }
+  },
+  "image_checks": {
+    "imports": true,
+    "compiler_headers": true,
+    "commands": true,
+    "legacy_flag_rejected": true,
+    "automatic_grouping": true,
+    "interval_seconds": 900.0,
+    "cache_identity": "416190ac36875c42a4931d38e166fb9bcfb6e8b7b626d73e3b60eb015758c6ed",
+    "full_validation": true,
+    "no_working_data_copy": true,
+    "huggingface_download_clients_imported": false,
+    "boto3": "1.43.124",
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "triton": "3.8.0",
+    "source_sha256": "053377b804fc0d27d986b59d3f1e518fb8a83115bb919ac1d859e59ff0f8985f",
+    "dependency_sha256": "8b274da0261a03ef1e6a889eb40ae48502f053b53e38fcf6ffcacdb2832fed2f"
+  },
+  "tests": {
+    "focused_r2_startup_passed": 139,
+    "expanded_container_preparation_gpu_allocation_launch_passed": 229,
+    "ruff_lint": true,
+    "ruff_format": true,
+    "pyright": true,
+    "dockerfile_checks": true
+  },
+  "live_r2": {
+    "live_spec_uri": "s3://decentralized-llm/tuning/r2-layout-validation-20261105T141627Z-fd62460e3d5b/spec.yaml",
+    "run_results": [
+      {
+        "uri": "s3://decentralized-llm/tuning/r2-layout-validation-20261105T141627Z-fd62460e3d5b/runs/20261105T141628Z-1cb5abf02bcd",
+        "snapshot_key": "tuning/r2-layout-validation-20261105T141627Z-fd62460e3d5b/runs/20261105T141628Z-1cb5abf02bcd/snapshots/20261105T141631Z-56f444d2acca.json",
+        "files": 3
+      },
+      {
+        "uri": "s3://decentralized-llm/tuning/r2-layout-validation-20261105T141627Z-fd62460e3d5b/runs/20261105T141632Z-03891ad10a8a",
+        "snapshot_key": "tuning/r2-layout-validation-20261105T141627Z-fd62460e3d5b/runs/20261105T141632Z-03891ad10a8a/snapshots/20261105T141635Z-8368c08875a6.json",
+        "files": 3
+      }
+    ],
+    "default_interval_seconds": 900,
+    "frozen_destination_preserved": true,
+    "sha256_restoration_verified": true,
+    "example_spec_uri": "s3://decentralized-llm/tuning/20m-awc-8w-ring-a100-20261105T141637Z-51babeb198c1/spec.yaml",
+    "example_results_uri": "s3://decentralized-llm/tuning/20m-awc-8w-ring-a100-20261105T141637Z-51babeb198c1/runs"
+  },
+  "limits": [
+    "No new GPU training was needed for these storage and naming changes; prior compiled Ada validation is recorded separately.",
+    "A100 execution, full 20-TPP campaign peak writable usage, and Vast quota accounting remain unverified.",
+    "The live layout check uploaded explicit storage-validation fixtures, not training results."
+  ],
+  "historical_validation_record": "docs/performance/vast-r2-validation.json",
+  "publication": {
+    "tag": "zesenwang/decentralized-llm:a100-cu130-20m-20tpp",
+    "manifest_digest": "sha256:16b4dbef7f38ac45ce8c8f36bf55c69756f7695052c6f7ac0761ac6827c39674",
+    "config_digest": "sha256:9478141bbe938fe960b7105db2063853ff8ebe129035e834e02d9146440b8e67",
+    "compressed_layer_bytes": 4138695614,
+    "remote_verified": true
+  },
+  "cleanup": {
+    "local": {
+      "removed_tags": [
+        "zesenwang/decentralized-llm:a100-cu130-c4-20tpp-r2",
+        "decentralized-llm:a100-cu130-r2",
+        "decentralized-llm:a100-cu130-c4-20tpp",
+        "zesenwang/decentralized-llm:a100-cu130-c4-20tpp"
+      ],
+      "removed_image_ids": [
+        "sha256:7e5375a91fb96d755007cb5304a4188f43770ce86c0463784cecfc22f1621179",
+        "sha256:8c1ac33f58ba3486d1115e6c9e9df4a82e601e2172d2457cc33026c76866f640",
+        "sha256:a40621890599a0ee6320e743dd11adfcc32a586ad36c5ebe9b2000a59c0dd4e5",
+        "sha256:c55f590d5d68ba2d110e924178550c87f46595fd073674ba87ae4bfa20fdb617"
+      ],
+      "retained": {
+        "decentralized-llm:a100-cu130": "sha256:e4292e3ecb769c4770af304b96bc150b1bb9659ddf9406cb391e31feebbcc20e",
+        "zesenwang/decentralized-llm:a100-cu130-20m-20tpp": "sha256:9478141bbe938fe960b7105db2063853ff8ebe129035e834e02d9146440b8e67",
+        "decentralized-llm-data:c4-train524289-smoke-102a209bfac4": "sha256:adaa2d58736633a27d8928f9c62e1445a4c020749ef3ee98e5674e33381862ac",
+        "decentralized-llm-data:c4-train408076289-fullval-416190ac3687": "sha256:021a8ac1b5069762d81b7f4089bf7d901759811df6be782f8d9c32483767c1a5"
+      }
+    },
+    "dockerhub": {
+      "deleted_tags": [
+        "a100-cu130-c4-20tpp",
+        "a100-cu130-c4-20tpp-r2"
+      ],
+      "remaining_tags": [
+        "a100-cu130-20m-20tpp"
+      ],
+      "new_digest_verified_after_deletion": true,
+      "method": "User confirmed deletion in Docker Hub after the saved repo:write CLI token returned HTTP 403.",
+      "registry_tag_absence_verified": true
+    }
+  }
+}

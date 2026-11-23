@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-05",
+  "image": {
+    "tag": "decentralized-llm:a100-cu130",
+    "id": "sha256:8fd3352cff46dbea16babd1ea349d742b076ef68fecf440548221688b4d8b2a8",
+    "platform": "linux/amd64",
+    "unpacked_bytes": 6318991884
+  },
+  "environment": {
+    "python": "3.14.7",
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "triton": "3.8.0",
+    "gcc": "12.2.0",
+    "gpu": "NVIDIA RTX 5000 Ada Generation",
+    "driver": "595.91.07"
+  },
+  "smoke": {
+    "status": "complete",
+    "trials": 2,
+    "succeeded": 2,
+    "anonymous_preparation": true,
+    "validation_complete": false,
+    "spec": {
+      "base": {
+        "configs": [
+          "../base.yaml",
+          "../models/20m.yaml",
+          "../local-packed-8-example.yaml"
+        ],
+        "overrides": {
+          "data.revision": "1588ec454efa1a09f29cd18ddd04fe05fc8653a2",
+          "data.tokenizer_revision": "59f6f375b26bde864a6ca194a9a3044570490064",
+          "lr_schedule.warmup_tokens_per_parameters": 0.0001,
+          "runtime.compile": true,
+          "runtime.cpu_threads": 4,
+          "runtime.execution_backend": "a100",
+          "training.checkpoint_policy": "none",
+          "training.epoch_tokens_per_parameters": 0.0005,
+          "training.tokens_per_parameters": 0.001
+        }
+      },
+      "confirmation": {
+        "seeds": 1
+      },
+      "controller": {
+        "max_jobs": 1,
+        "max_retries": 0,
+        "poll_seconds": 1
+      },
+      "phases": [
+        {
+          "name": "lr",
+          "search": {
+            "optimizer.lr": [
+              0.001,
+              0.002
+            ]
+          },
+          "top_k": 1
+        }
+      ],
+      "screening_seeds": 1,
+      "seed_start": 42
+    },
+    "provenance": {
+      "cache_identity": "102a209bfac490285f3fda31d312e4183e1b412ec63c039b33139d3c5e4c420b",
+      "source_sha256": "b3e1434281e11f8171d6cf24e351e99be75255ae5981ff64a492f09e06f1d8c6",
+      "lock_sha256": "8b3875f1a317c650d991032c6bf65effc5c23d7a15df62b1fb86327431a304a1",
+      "python_version": [
+        3,
+        14
+      ],
+      "torch": "2.14.0+cu130",
+      "numpy": "2.5.3"
+    },
+    "terminal_restart_state_unchanged": true,
+    "background_failure_retained_container": true,
+    "other_training_jobs_active": true
+  },
+  "disk": {
+    "target_bytes": 10000000000,
+    "sample_interval_seconds": 5,
+    "sample_count": 35,
+    "smoke_sampled_peak_writable_bytes": 21155962,
+    "verified_full_cache_token_bytes": 1210975170,
+    "verified_full_cache_file_bytes": 1214598644,
+    "verified_full_cache_identity": "416190ac36875c42a4931d38e166fb9bcfb6e8b7b626d73e3b60eb015758c6ed",
+    "image_plus_full_cache_and_smoke_bytes": 7554746490,
+    "remaining_bytes": 2445253510
+  },
+  "checks": {
+    "cpu_suite": {
+      "passed": 1107,
+      "deselected": 81
+    },
+    "image_imports": true,
+    "dependency_provenance": true,
+    "host_compilers": true,
+    "anonymous_https_spec_download": true,
+    "startup_suite_after_final_test_additions": {
+      "passed": 44
+    },
+    "ruff": true,
+    "pyright": true,
+    "docker_build_check": true
+  },
+  "limits": [
+    "This is a functional smoke test on Ada, not an A100 or performance measurement.",
+    "The full cache was verified and copied into the container; its full preparation peak was not measured.",
+    "The disk sum includes the image, copied full cache, and bounded smoke data, compiler caches, and outputs.",
+    "Five-second samples can miss brief writable-size peaks.",
+    "The full 66-execution campaign, actual Vast SSH injection, and Vast disk quota accounting were not tested."
+  ]
+}

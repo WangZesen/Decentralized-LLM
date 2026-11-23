@@ -1,0 +1,15 @@
+#!/bin/sh
+# Vast may invoke sshd directly before its On-start script runs.
+set -eu
+
+if [ "$(id -u)" -eq 0 ]; then
+    mkdir -p /run/sshd
+    # Capture only tuning variables, privately, before SSH sanitizes session environments.
+    # A configuration-file error must not prevent SSH access for repairing that file.
+    /opt/venv/bin/python -m decentralized_llm.launch.bootstrap capture || \
+        echo 'Could not capture tuning environment; check the private tuning.env file.' >&2
+    # -A creates only missing host keys, preserving identity across restarts.
+    ssh-keygen -A
+fi
+
+exec /usr/sbin/sshd.distrib "$@"

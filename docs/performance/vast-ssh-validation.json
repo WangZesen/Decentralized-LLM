@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-05",
+  "incident": {
+    "instance_id": 59280334,
+    "failed_manifest_digest": "sha256:16b4dbef7f38ac45ce8c8f36bf55c69756f7695052c6f7ac0761ac6827c39674",
+    "instance_log": "runs/vast-failed-logs/instance-59280334-instance-logs.txt",
+    "error_line": 25,
+    "error": "sshd: no hostkeys available -- exiting.",
+    "reproduced_in_original_image": true
+  },
+  "fix": "Generate missing keys in the sshd wrapper before executing the diverted daemon, independently of entrypoint and On-start order.",
+  "images": {
+    "decentralized-llm:a100-cu130": {
+      "id": "sha256:739603568b04c530aedea58a8fee32dd9a1619c7b0c96f512037213833caaf4e",
+      "unpacked_bytes": 6342446789,
+      "platform": "linux/amd64"
+    },
+    "zesenwang/decentralized-llm:a100-cu130-20m-20tpp": {
+      "id": "sha256:0fe38128a1b044bbadb410eced65de3b4ee15aac1a7759eac4e1c392d52010ef",
+      "unpacked_bytes": 7557045433,
+      "platform": "linux/amd64"
+    }
+  },
+  "ssh_integration": {
+    "image": "zesenwang/decentralized-llm:a100-cu130-20m-20tpp",
+    "no_bundled_host_keys": true,
+    "direct_sshd_entrypoint_login": true,
+    "unique_host_keys_per_container": true,
+    "restart_preserves_keys_and_login": true,
+    "sshd_config_validation": true,
+    "package_diversion": true,
+    "private_host_key_mode": "600",
+    "gpu_used": false
+  },
+  "image_checks": {
+    "imports": true,
+    "commands": true,
+    "boto3": "1.43.124",
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "triton": "3.8.0",
+    "full_cache_verified": true,
+    "cache_identity": "416190ac36875c42a4931d38e166fb9bcfb6e8b7b626d73e3b60eb015758c6ed",
+    "full_validation": true,
+    "train_tokens": 408076289,
+    "validation_tokens": 197411296,
+    "no_bundled_host_keys": true,
+    "sync_spec_jobs": 99,
+    "default_upload_interval_seconds": 900.0
+  },
+  "checks": {
+    "openssh_reinstall_preserves_wrapper": true,
+    "hostkeys_regenerated_after_reinstall": true,
+    "container_startup_tests_passed": 74,
+    "ruff_lint": true,
+    "ruff_format": true,
+    "pyright": true,
+    "dockerfile_checks": true
+  },
+  "limits": [
+    "SSH login verified in local Docker containers; replacement Vast instance not yet tested.",
+    "No GPU training required for this SSH-only fix. Full campaign peak writable usage and Vast quota accounting remain unmeasured.",
+    "Supplied daemon logs show Vast adds an SSH setup layer with additional packages beyond the published image."
+  ],
+  "publication": {
+    "tag": "zesenwang/decentralized-llm:a100-cu130-20m-20tpp",
+    "manifest_digest": "sha256:1258c8fb3407bf30017f89822a5c19c21b1138be00c50b3fe57ec0ed5ee995f6",
+    "config_digest": "sha256:0fe38128a1b044bbadb410eced65de3b4ee15aac1a7759eac4e1c392d52010ef",
+    "compressed_layer_bytes": 4139187894,
+    "remote_tag_and_content_digest_verified": true
+  }
+}

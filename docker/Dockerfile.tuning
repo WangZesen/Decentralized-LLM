@@ -1,0 +1,10 @@
+# syntax=docker/dockerfile:1
+# Pin published image digests for reproducible remote builds.
+ARG RUNTIME_IMAGE=decentralized-llm:a100-cu130
+ARG DATA_IMAGE=decentralized-llm-data:c4-train408076289-fullval-416190ac3687
+FROM ${DATA_IMAGE} AS token_cache
+FROM ${RUNTIME_IMAGE} AS tuning
+# A separate layer can be reused when the runtime changes. Read it in place:
+# no startup copy, chmod, or chown that would duplicate it in the writable layer.
+COPY --link --from=token_cache /opt/token-cache/ /opt/token-cache/
+ENV TUNING_CACHE_DIR=/opt/token-cache

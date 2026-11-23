@@ -1,0 +1,255 @@
+{
+  "date": "2026-11-05",
+  "images": {
+    "decentralized-llm:a100-cu130": {
+      "id": "sha256:8c1ac33f58ba3486d1115e6c9e9df4a82e601e2172d2457cc33026c76866f640",
+      "unpacked_bytes": 6318994639,
+      "layers": [
+        "sha256:34467cc93912af891dfee8a3902adf9b4f355a9bca4eaa46f658d1181a21de0d",
+        "sha256:5033560a3372c27e23785013df5c771e78cb2c390f38bf6618ac532471b3f635",
+        "sha256:c5035e13c06fcb6d0e34a6e92899b3d8d4cc9e2aebce0271d23fcf613c2d95c5",
+        "sha256:0d4b166df3d7f19e948e6544e8dff4c6cdcd0d562641ca96b410f8d1392897eb",
+        "sha256:3b6b422079946b56932e80a72e187392adb86a0ba70751391e1d03dc95583848",
+        "sha256:2c1416f9813fc14d4d4166fa3077366c16b7e07efb34e7595fb8aa0383e49a51",
+        "sha256:aa4c0157d6c44adefb45cdb1ab3e3bdfc28914b18a28070c1020c30a85939683",
+        "sha256:065c9f2a0df7541b5502fb5d936c5b56f66c293524d7288d18b4132f9a852219",
+        "sha256:37f7b46eeeef8dbef1b645c26926fff965914147aeed4658c30579b34ae47a00",
+        "sha256:e5432ddfe90dce6f2d0f7f99139df8e67e7ed1911595b9a823f2cad4b6e0f011",
+        "sha256:a2903561181ede6597dda27bb96a00cdec692466940c89a1906e6bc599613014",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ]
+    },
+    "decentralized-llm-data:c4-train408076289-fullval-416190ac3687": {
+      "id": "sha256:021a8ac1b5069762d81b7f4089bf7d901759811df6be782f8d9c32483767c1a5",
+      "unpacked_bytes": 1214598644,
+      "layers": [
+        "sha256:4e4dc0ec261e5e0957453b99b91b4d16f95642fbf3e4e42dc1c89035b0163e97"
+      ]
+    },
+    "decentralized-llm-data:c4-train524289-smoke-102a209bfac4": {
+      "id": "sha256:adaa2d58736633a27d8928f9c62e1445a4c020749ef3ee98e5674e33381862ac",
+      "unpacked_bytes": 4702150,
+      "layers": [
+        "sha256:a3e718dcd457b3693d2ac50f7598c117a8f1792bc63ce1930511f08804f9ff06"
+      ]
+    },
+    "decentralized-llm:a100-cu130-c4-20tpp": {
+      "id": "sha256:c55f590d5d68ba2d110e924178550c87f46595fd073674ba87ae4bfa20fdb617",
+      "unpacked_bytes": 7533593283,
+      "layers": [
+        "sha256:34467cc93912af891dfee8a3902adf9b4f355a9bca4eaa46f658d1181a21de0d",
+        "sha256:5033560a3372c27e23785013df5c771e78cb2c390f38bf6618ac532471b3f635",
+        "sha256:c5035e13c06fcb6d0e34a6e92899b3d8d4cc9e2aebce0271d23fcf613c2d95c5",
+        "sha256:0d4b166df3d7f19e948e6544e8dff4c6cdcd0d562641ca96b410f8d1392897eb",
+        "sha256:3b6b422079946b56932e80a72e187392adb86a0ba70751391e1d03dc95583848",
+        "sha256:2c1416f9813fc14d4d4166fa3077366c16b7e07efb34e7595fb8aa0383e49a51",
+        "sha256:aa4c0157d6c44adefb45cdb1ab3e3bdfc28914b18a28070c1020c30a85939683",
+        "sha256:065c9f2a0df7541b5502fb5d936c5b56f66c293524d7288d18b4132f9a852219",
+        "sha256:37f7b46eeeef8dbef1b645c26926fff965914147aeed4658c30579b34ae47a00",
+        "sha256:e5432ddfe90dce6f2d0f7f99139df8e67e7ed1911595b9a823f2cad4b6e0f011",
+        "sha256:a2903561181ede6597dda27bb96a00cdec692466940c89a1906e6bc599613014",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "sha256:72da4645b5d57b808f1e0b98a92ede16be09098a8c5dcd130e0bd93698e01088"
+      ]
+    }
+  },
+  "source_sha256": "a36dfc076f656def1261bccc7c52115a35fe97fe53ad1052b2e912ba9b70de91",
+  "cache": {
+    "full": {
+      "version": 1,
+      "dataset": "allenai/c4",
+      "dataset_revision": "1588ec454efa1a09f29cd18ddd04fe05fc8653a2",
+      "tokenizer": "TinyLlama/TinyLlama-1.1B-intermediate-step-1431k-3T",
+      "tokenizer_revision": "59f6f375b26bde864a6ca194a9a3044570490064",
+      "tokenizer_fingerprint": "19bc5b0812ff1c1c1856a972358c3827455da48f5a03c0bf18282b5df54bcab2",
+      "vocab_size": 32000,
+      "eos_token_id": 2,
+      "dtype": "<u2",
+      "preprocessing": {
+        "shuffle_seed": 42,
+        "shuffle_buffer": 100000,
+        "append_eos": true,
+        "add_special_tokens": false
+      },
+      "validation_complete": true,
+      "splits": {
+        "train": {
+          "tokens": 408076289,
+          "shards": [
+            {
+              "file": "train-00000.bin",
+              "tokens": 33554432,
+              "sha256": "1ea9f03f3dcbfed126596f3fc50b4288e77a25216fc4db7b47505123f74c595d"
+            },
+            {
+              "file": "train-00001.bin",
+              "tokens": 33554432,
+              "sha256": "65d1188d6949ca1517905271f74d6332915ff7c150b027803288b82f1ae5acab"
+            },
+            {
+              "file": "train-00002.bin",
+              "tokens": 33554432,
+              "sha256": "461488c705a50643df58abf504a7b92aa6f8a452c98354a7af74e23c26b5f6e1"
+            },
+            {
+              "file": "train-00003.bin",
+              "tokens": 33554432,
+              "sha256": "82280fe891346377476e84dede233e603657c13fbf75ba207f1f6e4ba075c03a"
+            },
+            {
+              "file": "train-00004.bin",
+              "tokens": 33554432,
+              "sha256": "5271eac6865019d21e19eb223a4248ac28dda80e462aac327d22d7645043cda1"
+            },
+            {
+              "file": "train-00005.bin",
+              "tokens": 33554432,
+              "sha256": "3e61bd9720acecf9c817641f035dd82a692339546220d1932a86a6bab4e25c52"
+            },
+            {
+              "file": "train-00006.bin",
+              "tokens": 33554432,
+              "sha256": "44811f697c78ed6b6b40b6ed797381b80abf86d1fdb2f88a987f095a3117b19f"
+            },
+            {
+              "file": "train-00007.bin",
+              "tokens": 33554432,
+              "sha256": "39d17978b81fa99fac28525356ed3671dd79828ad190f4b0eb093b3ff5faa8c4"
+            },
+            {
+              "file": "train-00008.bin",
+              "tokens": 33554432,
+              "sha256": "afe15585fbb580e12b78c598fe13e761e9d6a0b6b3fcb0269e678817df513b0b"
+            },
+            {
+              "file": "train-00009.bin",
+              "tokens": 33554432,
+              "sha256": "7cdf729cdb57595b88695eb346967e662e0816fc16d4c15ab136dded07a73c72"
+            },
+            {
+              "file": "train-00010.bin",
+              "tokens": 33554432,
+              "sha256": "f26de54a75e512455c77423a0de1d6ae4b4a2bd5a4e3c1c33bf8403cc68ceb01"
+            },
+            {
+              "file": "train-00011.bin",
+              "tokens": 33554432,
+              "sha256": "9d0160706f5d47e4a35ab25af14a9985e3fb6f875c268e1dbf2c4edb92064857"
+            },
+            {
+              "file": "train-00012.bin",
+              "tokens": 5423105,
+              "sha256": "eb6efc4609d020b9359bebde50f3e49b355d7bea6e14c2701b3ca0bb5ea34b1e"
+            }
+          ]
+        },
+        "validation": {
+          "tokens": 197411296,
+          "shards": [
+            {
+              "file": "validation-00000.bin",
+              "tokens": 33554432,
+              "sha256": "18051097dd2e39b12c50a3667beeb6e769e4bd88cb2be0c3698d6f1d24ff9efb"
+            },
+            {
+              "file": "validation-00001.bin",
+              "tokens": 33554432,
+              "sha256": "0bca6d68653fc90f9482bf49091072d3df6b92ef2491c55367401c7099669ec5"
+            },
+            {
+              "file": "validation-00002.bin",
+              "tokens": 33554432,
+              "sha256": "420db42169495320ce58bf28beca4f16a65fc072fa6c1240120818e8f46ab359"
+            },
+            {
+              "file": "validation-00003.bin",
+              "tokens": 33554432,
+              "sha256": "0dbf8366441d1f65a23de591d251a03393e934c7ebd3b5f7b5e60a83817f4dc0"
+            },
+            {
+              "file": "validation-00004.bin",
+              "tokens": 33554432,
+              "sha256": "68c0caab516a6226175da8f8087b5a42a2d891c4ac72fb83e39f787644867186"
+            },
+            {
+              "file": "validation-00005.bin",
+              "tokens": 29639136,
+              "sha256": "728dd9650300ce2e1a808fab61f100d09c835b414ba861879e01a2a40bac11e7"
+            }
+          ]
+        }
+      },
+      "identity": "416190ac36875c42a4931d38e166fb9bcfb6e8b7b626d73e3b60eb015758c6ed"
+    },
+    "smoke": {
+      "version": 1,
+      "dataset": "allenai/c4",
+      "dataset_revision": "1588ec454efa1a09f29cd18ddd04fe05fc8653a2",
+      "tokenizer": "TinyLlama/TinyLlama-1.1B-intermediate-step-1431k-3T",
+      "tokenizer_revision": "59f6f375b26bde864a6ca194a9a3044570490064",
+      "tokenizer_fingerprint": "19bc5b0812ff1c1c1856a972358c3827455da48f5a03c0bf18282b5df54bcab2",
+      "vocab_size": 32000,
+      "eos_token_id": 2,
+      "dtype": "<u2",
+      "preprocessing": {
+        "shuffle_seed": 42,
+        "shuffle_buffer": 256,
+        "append_eos": true,
+        "add_special_tokens": false
+      },
+      "validation_complete": false,
+      "splits": {
+        "train": {
+          "tokens": 524289,
+          "shards": [
+            {
+              "file": "train-00000.bin",
+              "tokens": 262144,
+              "sha256": "90c25a5b914b7df70613a52e32675ecf46a389d092dcf708fa70ffdfbb649192"
+            },
+            {
+              "file": "train-00001.bin",
+              "tokens": 262144,
+              "sha256": "78da1c76e142aaf4940f426a1f5f39a4f052c446b921286f9e9b0e48a8b4cac3"
+            },
+            {
+              "file": "train-00002.bin",
+              "tokens": 1,
+              "sha256": "33e535d213a75bcc650eff1194da7c29dcfa616f4685f29daa812d53978b792e"
+            }
+          ]
+        },
+        "validation": {
+          "tokens": 16385,
+          "shards": [
+            {
+              "file": "validation-00000.bin",
+              "tokens": 16385,
+              "sha256": "715c2ef69afacde0cd7c11be03faf78f03e3757294a93f33e6b7a8cb49158990"
+            }
+          ]
+        }
+      },
+      "identity": "102a209bfac490285f3fda31d312e4183e1b412ec63c039b33139d3c5e4c420b"
+    }
+  },
+  "checks": {
+    "focused_tests_passed": 147,
+    "startup_tests_passed": 57,
+    "ruff": true,
+    "pyright": true,
+    "dockerfile_checks": true,
+    "full_cache_verified_with_network_disabled": true,
+    "full_cache_verified_with_read_only_root": true,
+    "no_second_workdir_data_copy": true,
+    "no_huggingface_clients_imported_for_cache_verification": true,
+    "corrupt_cache_image_build_rejected": true,
+    "shared_data_layer": false,
+    "shared_runtime_layers": true
+  },
+  "limits": [
+    "Composed image size excludes future writable compilation caches and sweep outputs.",
+    "This validation tests data packaging and verification; no new GPU training or Vast deployment was run.",
+    "The small smoke data image has truncated validation and is not a full-validation training recipe."
+  ]
+}

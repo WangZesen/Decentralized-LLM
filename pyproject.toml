@@ -5,6 +5,7 @@ description = "Distributed Llama training with reproducible network-storage load
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "boto3==1.43.124",
     "datasets==5.0.1",
     "huggingface-hub==1.30.0",
     "loguru==0.7.3",
@@ -19,7 +20,9 @@ dependencies = [
 ]
 
 [project.scripts]
-decentralized-llm = "decentralized_llm.cli:main"
+decentralized-llm = "decentralized_llm.launch.bootstrap:cli"
+start-tuning = "decentralized_llm.launch.bootstrap:start_tuning"
+tuning-r2 = "decentralized_llm.launch.bootstrap:tuning_r2"
 
 [build-system]
 requires = ["uv_build>=0.12.9,<0.13.0"]

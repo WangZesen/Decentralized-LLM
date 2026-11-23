@@ -1,0 +1,69 @@
+# Synchronous 20M / 20-TPP tuning on A100: one shared model on one GPU per trial.
+# Keep the packed execution path and pinned full cache from the existing AWC sweep.
+# Up to 99 new executions before retries: 36 LR/decay + 57 new beta combinations
+# across three surviving LR/decay pairs + 6 confirmation seeds.
+base:
+  configs:
+    - ../base.yaml
+    - ../models/20m.yaml
+    - ../local-packed-8-20tpp.yaml
+  overrides:
+    model.context_length: 512
+    training.batch_tokens: 32768 # Global batch: 64 sequences * 512 tokens.
+    training.checkpoint_policy: none
+    runtime.training_backend: packed
+    runtime.execution_backend: a100
+    runtime.compile: true
+    distributed.mode: ddp
+    distributed.nodes: 1
+    distributed.gpus_per_node: 1
+    distributed.topology: complete
+    distributed.error_feedback_gamma: 0.0
+
+seed_start: 1
+screening_seeds: 1
+phases:
+  - name: learning-rate-and-decay
+    initial_values:
+      optimizer.beta1: 0.9
+      optimizer.beta2: 0.974679434480896 # 0.95^(1/2), matching the stage-two power grid.
+    search:
+      # Equal log spacing: 0.0005, 0.001, 0.002, 0.004, 0.008, 0.016.
+      optimizer.lr:
+        scale: log
+        min: 0.0005
+        max: 0.016
+        points: 6
+      # 0.2/2^5 through 0.2: 0.00625, 0.0125, 0.025, 0.05, 0.1, 0.2.
+      optimizer.weight_decay:
+        scale: log
+        min: 0.00625
+        max: 0.2
+        points: 6
+    top_k: 3
+  - name: betas
+    search:
+      # 0.9^2, 0.9, 0.9^(1/2), 0.9^(1/4).
+      optimizer.beta1:
+        scale: power
+        base: 0.9
+        exponent_scale: log
+        exponent_min: 0.25
+        exponent_max: 2
+        points: 4
+      # 0.95^2, 0.95^(1/2), 0.95^(1/8), 0.95^(1/32), 0.95^(1/128).
+      optimizer.beta2:
+        scale: power
+        base: 0.95
+        exponent_scale: log
+        exponent_min: 0.0078125
+        exponent_max: 2
+        points: 5
+    top_k: 3
+confirmation:
+  seeds: 3
+controller:
+  max_jobs: 2
+  # Use the visible GPU pool; one GPU runs trials sequentially.
+  max_retries: 2
+  poll_seconds: 5

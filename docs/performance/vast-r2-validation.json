@@ -1,0 +1,147 @@
+{
+  "date": "2026-11-05",
+  "images": {
+    "decentralized-llm:a100-cu130-r2": {
+      "id": "sha256:a40621890599a0ee6320e743dd11adfcc32a586ad36c5ebe9b2000a59c0dd4e5",
+      "unpacked_bytes": 6341176294,
+      "platform": "linux/amd64"
+    },
+    "zesenwang/decentralized-llm:a100-cu130-c4-20tpp-r2": {
+      "id": "sha256:7e5375a91fb96d755007cb5304a4188f43770ce86c0463784cecfc22f1621179",
+      "unpacked_bytes": 7555774938,
+      "platform": "linux/amd64"
+    }
+  },
+  "published_tag": "zesenwang/decentralized-llm:a100-cu130-c4-20tpp-r2",
+  "registry_manifest_digest": "sha256:f236dbe9fc60ab3a0a69a5a86b17534466117d81018016b714a371fed51f5a5e",
+  "source_sha256": "5af9efcb6f1b7511dadfb58bdee8beec7d729c05b6b7c19e3e7688d91d30bce0",
+  "dependency_sha256": "8b274da0261a03ef1e6a889eb40ae48502f053b53e38fcf6ffcacdb2832fed2f",
+  "dependencies_added": {
+    "boto3": "1.43.124",
+    "botocore": "1.43.124",
+    "jmespath": "1.1.0",
+    "s3transfer": "0.19.3"
+  },
+  "existing_dependency_versions_changed": [],
+  "checks": {
+    "cpu_tests_passed": 1175,
+    "cpu_tests_deselected": 105,
+    "focused_r2_startup_tests_passed": 125,
+    "ruff_lint": true,
+    "ruff_format": true,
+    "pyright": true,
+    "dockerfile_checks": true,
+    "container_imports": true,
+    "c_and_cpp_compilation_with_python_headers": true,
+    "full_20tpp_cache_verified_offline_read_only": true,
+    "no_second_data_copy": true,
+    "no_huggingface_download_clients_imported_for_cache_check": true,
+    "signed_s3_http_fixture_roundtrip": true,
+    "live_r2_spec_upload_download": true,
+    "live_r2_periodic_and_final_upload": true,
+    "live_r2_result_restore_sha256_verified": true,
+    "live_sigterm_final_upload_and_restore": true,
+    "live_upload_only_without_gpu_preserves_startup_and_controller_state": true,
+    "credentials_absent_from_restored_artifacts_and_image_environment": true,
+    "dockerhub_push_and_remote_config_verification": true
+  },
+  "r2": {
+    "endpoint": "https://24091f5293e8ee264b6d85ed771e3e60.r2.cloudflarestorage.com",
+    "bucket": "decentralized-llm",
+    "example_spec_uri": "s3://decentralized-llm/tuning/specs/20m-awc-8w-ring-a100.yaml",
+    "smoke_spec_uri": "s3://decentralized-llm/tuning/validation/20261105T135101Z/spec.yaml",
+    "smoke_run_uri": "s3://decentralized-llm/tuning/validation/20261105T135101Z/results/20261105T135105Z-e939382c24e1",
+    "smoke_snapshot_key": "tuning/validation/20261105T135101Z/results/20261105T135105Z-e939382c24e1/snapshots/20261105T135205Z-c9467258487a.json",
+    "smoke_snapshot_files": 30,
+    "smoke_snapshot_bytes": 236501,
+    "interrupted_run_uri": "s3://decentralized-llm/tuning/validation/20261105T134816Z/results/20261105T134821Z-982a213c43d1"
+  },
+  "gpu_smoke": {
+    "gpu": "NVIDIA RTX 5000 Ada Generation",
+    "driver": "595.91.07",
+    "logical_workers": 8,
+    "training_backend": "packed",
+    "execution_backend": "a100",
+    "compile": true,
+    "trials": 1,
+    "steps": 5,
+    "target_tokens": 20480,
+    "validation_tokens": 16384,
+    "validation_complete": false,
+    "status": "complete",
+    "result": {
+      "cursor": 160,
+      "step": 5,
+      "completed_epochs": 2,
+      "best_loss": 9.808617513626814,
+      "best_epoch": 2,
+      "validation": {
+        "loss": 9.810495385958347,
+        "perplexity": 18224.01276175017,
+        "consensus_error": 1.6036392872014724,
+        "tokens": 16384,
+        "seconds": 0.2990034339018166,
+        "split": "full",
+        "validation_complete": false
+      },
+      "seconds": 6.983475063927472,
+      "session_seconds": 32.56227197730914,
+      "first_update_seconds": 25.695961063262075,
+      "training_seconds": 0.5779066989198327,
+      "execution": {
+        "backend": "a100",
+        "compile": true,
+        "compile_mode": "default",
+        "compile_scope": "model",
+        "projection_fusion": true,
+        "fused_rope": true,
+        "sdpa_backend": "auto",
+        "reason": "experimental A100 kernels on Ada (SM89), 20M preset",
+        "update_capture": true
+      },
+      "compiler_counters": {
+        "stats": {
+          "calls_captured": 515,
+          "unique_graphs": 2
+        },
+        "aot_autograd": {
+          "total": 2,
+          "autograd_cache_miss": 2,
+          "ok": 2,
+          "autograd_cache_saved": 2
+        },
+        "inductor": {
+          "pattern_matcher_count": 540,
+          "pattern_matcher_nodes": 580,
+          "fxgraph_cache_miss": 3,
+          "async_compile_cache_miss": 69,
+          "extern_calls": 339,
+          "async_compile_cache_hit": 26,
+          "triton_bundler_save_kernel": 536,
+          "triton_bundler_save_static_autotuner": 3,
+          "benchmarking.InductorBenchmarker.benchmark": 48,
+          "benchmarking.InductorBenchmarker.benchmark_gpu": 48
+        }
+      }
+    },
+    "cache": "test-only read-only bind mount from existing bounded smoke data image",
+    "production_cache_unchanged": true
+  },
+  "disk": {
+    "target_total_bytes": 10000000000,
+    "completed_smoke_final_writable_bytes": 14014007,
+    "interrupted_smoke_sampled_peak_writable_bytes": 13868243,
+    "completed_smoke_peak_measured": false,
+    "peak_note": "Interrupted run sampled during compilation, validation and upload; completed bounded run sampled only after exit. One-file upload staging can be transient between samples.",
+    "full_campaign_peak_measured": false
+  },
+  "limits": [
+    "Local Ada validation does not establish A100 or Vast-host execution.",
+    "Production image retains full 20M cache and full validation; completed GPU smoke intentionally uses a separate bounded cache.",
+    "The first smoke verified the full bundled cache and was interrupted during full validation; interrupted artifacts uploaded successfully.",
+    "No full 20-TPP campaign or Vast quota measurement was performed; image size plus observed writable usage is not a full-run peak guarantee.",
+    "Public R2 URL configuration was not needed or tested; all transfers used authenticated S3 API access."
+  ],
+  "registry_config_digest": "sha256:7e5375a91fb96d755007cb5304a4188f43770ce86c0463784cecfc22f1621179",
+  "registry_compressed_layer_bytes": 4138695011
+}
