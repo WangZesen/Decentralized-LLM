@@ -1,6 +1,6 @@
 # Tuning specifications
 
-The 27 specifications for 20M tune AdamW with global batch size 128 (65,536
+The 27 default-vocabulary specifications for 20M tune AdamW with global batch size 128 (65,536
 tokens), context length 512, gradient clipping 1.0, and evaluation batch size 256.
 Each of the nine scheme/topology/worker combinations has 20-, 40-, and 60-TPP
 variants, all including 4 TPP of warmup. Sync and AWC use broad searches at 20/40
@@ -57,10 +57,76 @@ four or eight logical workers onto that GPU; sync uses one distributed worker.
 The retained `runtime.compile: auto` enables compilation, and automatic fused RoPE
 supports its three attention heads. A100 execution is not enabled for this model.
 
+## 10M architecture with vocabulary 8192
+
+The 12 `10m-*-bpe8192.yaml` specifications copy the corresponding 10M sync and
+eight-worker AWC broad searches at 20, 40, and 60 TPP. They add the pinned
+[C4 BPE 8192 overlay](../tokenizers/c4-bpe-8192.yaml),
+which selects vocabulary 8192, `data/c4-bpe/tokenizer-8192`, and its corresponding
+immutable `data/c4-bpe/cache-8192` with matching preprocessing settings.
+The original specifications and completed studies are retained.
+
+The architecture remains eight layers, width 192, three attention heads, and FFN
+width 544. With the smaller vocabulary it has **5,262,528 parameters**; `10m` in
+the filenames identifies the original architecture. TPP budgets and 4-TPP warmup
+use this actual parameter count. Rounded training budgets are 105,250,816,
+210,501,632, and 315,752,448 tokens at 20, 40, and 60 TPP respectively.
+
+| Method | Scheme | Logical workers | 20 TPP | 40 TPP | 60 TPP |
+|---|---|---:|---|---|---|
+| sync | — | 1 | [Broad search](10m-sync-1w-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-sync-1w-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-sync-1w-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+| cmp | AWC | 8 | [Broad search](10m-awc-8w-cmp-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-awc-8w-cmp-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-awc-8w-cmp-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+| exp | AWC | 8 | [Broad search](10m-awc-8w-exp-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-awc-8w-exp-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-awc-8w-exp-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+| ring | AWC | 8 | [Broad search](10m-awc-8w-ring-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-awc-8w-ring-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](10m-awc-8w-ring-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+
+Each trial uses one physical GH200; AWC packs eight logical workers onto it.
+Context 512, global batch 128, optimizer grids, seeds, and evaluation settings
+match the original studies. These smaller-vocabulary studies use
+`launcher.time: '00:10:00'` per trial and `jobs_per_allocation: 4`, requesting
+up to 40 minutes per allocation. Each study needs 97 executions and 25 Slurm
+allocations before retries: **1,164 executions and 300 allocations** for all 12
+studies, assuming finite results. Each controller allows 25 outstanding
+allocations and two retries.
+
+Use the execution command below with a `-bpe8192.yaml` specification. The default
+output `runs/r-tuning/<spec-stem>` keeps each new study separate. All 12 controllers
+can run concurrently; the phases within each study retain their usual dependencies.
+
+## 20M architecture with vocabulary 8192
+
+The 12 `20m-*-bpe8192.yaml` specifications use the same broad searches as the
+10M BPE 8192 campaign, changing only the model layer to
+[`../models/20m.yaml`](../models/20m.yaml). They retain the pinned
+[C4 BPE 8192 overlay](../tokenizers/c4-bpe-8192.yaml), local tokenizer, and matching
+immutable cache. All three budgets use the broad grid, including 60 TPP.
+
+The existing 20M architecture has eight layers, width 320, five attention heads,
+and FFN width 896. With vocabulary 8192 it has **12,784,960 parameters**; `20m`
+identifies the original architecture. TPP budgets and the 4-TPP warmup use this
+actual parameter count. Rounded training budgets are 255,721,472, 511,377,408,
+and 767,098,880 tokens at 20, 40, and 60 TPP respectively; warmup is 780 updates.
+
+| Method | Scheme | Logical workers | 20 TPP | 40 TPP | 60 TPP |
+|---|---|---:|---|---|---|
+| sync | — | 1 | [Broad search](20m-sync-1w-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-sync-1w-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-sync-1w-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+| cmp | AWC | 8 | [Broad search](20m-awc-8w-cmp-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-awc-8w-cmp-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-awc-8w-cmp-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+| exp | AWC | 8 | [Broad search](20m-awc-8w-exp-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-awc-8w-exp-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-awc-8w-exp-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+| ring | AWC | 8 | [Broad search](20m-awc-8w-ring-512c-128bs-20tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-awc-8w-ring-512c-128bs-40tpp-lr-wd-betas-warmup4-bpe8192.yaml) | [Broad search](20m-awc-8w-ring-512c-128bs-60tpp-lr-wd-betas-warmup4-bpe8192.yaml) |
+
+Each trial uses one physical GH200, with eight packed logical workers for AWC
+or one worker for sync. Context 512, global batch 128, optimizer grids,
+screening and confirmation seeds, evaluation settings, and launcher settings
+match the 10M BPE 8192 studies: `launcher.time: '00:10:00'` per trial and
+`jobs_per_allocation: 4`, requesting up to 40 minutes per allocation.
+Each controller allows 25 outstanding allocations and two retries.
+Assuming finite results and no retries, each study needs 97 executions and
+25 allocations: **1,164 executions and 300 allocations** for the 12 studies.
+The default output is `runs/r-tuning/<spec-stem>`.
+
 ## Broad search ranges
 
 The broad searches cover all 20/40-TPP studies, all 10M 60-TPP studies, and the
-20M ATC 60-TPP studies. They follow the archived
+20M ATC and BPE 8192 60-TPP studies. They follow the archived
 [20M complete-topology specification](archive/20m-awc-8w-cmp-512c-128bs-20tpp-lr-wd-betas-warmup3.yaml),
 with LR `2^-9` and weight decay `0.2` removed:
 
@@ -74,8 +140,9 @@ with LR `2^-9` and weight decay `0.2` removed:
    Three existing screening results are reused, leaving 69 new executions.
 3. Confirm the best six candidates on seeds 42–44, adding 12 executions.
 
-Assuming finite results and no retries, each study needs 97 executions and
-49 Slurm allocations. At 20 or 40 TPP, the nine studies for each model size need
+Assuming finite results and no retries, each default-vocabulary broad study needs
+97 executions and 49 Slurm allocations. At 20 or 40 TPP, the nine default-vocabulary
+studies for each model size need
 873 executions and 441 allocations. At 60 TPP, the nine 10M studies have the same
 counts; the two 20M ATC studies add 194 executions and 98 allocations to the
 seven 20M refinements described below.
@@ -149,9 +216,11 @@ excluding runtime overhead and retries.
 
 ## Execution
 
-`jobs_per_allocation: 2` groups up to two trials sequentially, with a 30-minute
+For default-vocabulary studies, `jobs_per_allocation: 2` groups up to two trials sequentially, with a 30-minute
 budget per trial and a 60-minute budget per paired allocation. Each controller
 allows up to 25 outstanding allocations and two retries.
+The BPE 8192 studies instead use four trials per allocation and 10 minutes per
+trial, as described above.
 
 From the repository root, with the project environment activated, the shared
 cache prepared, and Slurm/account settings available:
