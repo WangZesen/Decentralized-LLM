@@ -1,0 +1,48 @@
+[
+  [
+    {
+      "vocab": 8192,
+      "topology": "cmp",
+      "values": {
+        "lr": 0.015625,
+        "weight_decay": 0.8,
+        "beta1": 0.948683298050514,
+        "beta2": 0.986916281366002,
+        "name": "ca_adamw",
+        "ca_gamma": 0.5
+      },
+      "seed": 42,
+      "shadow": false,
+      "id": "a365279739636ca5400a"
+    },
+    {
+      "vocab": 32000,
+      "topology": "cmp",
+      "values": {
+        "lr": 0.015625,
+        "weight_decay": 0.2,
+        "beta1": 0.948683298050514,
+        "beta2": 0.996712898272925,
+        "name": "ca_adamw",
+        "ca_gamma": 0.5
+      },
+      "seed": 42,
+      "shadow": false,
+      "id": "25b87a7480480c1be6a0"
+    },
+    {
+      "vocab": 32000,
+      "topology": "ring",
+      "values": {
+        "lr": 0.03125,
+        "weight_decay": 0.2,
+        "beta1": 0.948683298050514,
+        "beta2": 0.996712898272925,
+        "name": "adamw"
+      },
+      "seed": 42,
+      "shadow": false,
+      "id": "c076bf507b5f154abff3"
+    }
+  ]
+]

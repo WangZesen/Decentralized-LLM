@@ -1,0 +1,70 @@
+[
+  [
+    {
+      "vocab": 8192,
+      "topology": "cmp",
+      "values": {
+        "lr": 0.015625,
+        "weight_decay": 0.2,
+        "beta1": 0.948683298050514,
+        "beta2": 0.986916281366002,
+        "name": "ca_adamw",
+        "ca_gamma": 0.0
+      },
+      "seed": 42,
+      "shadow": true,
+      "id": "fe3b430a911448296197"
+    }
+  ],
+  [
+    {
+      "vocab": 8192,
+      "topology": "ring",
+      "values": {
+        "lr": 0.03125,
+        "weight_decay": 0.2,
+        "beta1": 0.948683298050514,
+        "beta2": 0.986916281366002,
+        "name": "ca_adamw",
+        "ca_gamma": 0.0
+      },
+      "seed": 42,
+      "shadow": true,
+      "id": "ccf5cb80ad3ca3fa4784"
+    }
+  ],
+  [
+    {
+      "vocab": 32000,
+      "topology": "cmp",
+      "values": {
+        "lr": 0.03125,
+        "weight_decay": 0.05,
+        "beta1": 0.948683298050514,
+        "beta2": 0.996712898272925,
+        "name": "ca_adamw",
+        "ca_gamma": 0.0
+      },
+      "seed": 42,
+      "shadow": true,
+      "id": "14cad7f210da1b1403dc"
+    }
+  ],
+  [
+    {
+      "vocab": 32000,
+      "topology": "ring",
+      "values": {
+        "lr": 0.03125,
+        "weight_decay": 0.05,
+        "beta1": 0.948683298050514,
+        "beta2": 0.996712898272925,
+        "name": "ca_adamw",
+        "ca_gamma": 0.0
+      },
+      "seed": 42,
+      "shadow": true,
+      "id": "3169cc027c821a2c1601"
+    }
+  ]
+]

@@ -1,0 +1,25 @@
+{
+  "job": "6368006",
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--account=naiss2026-4-1026-gpu",
+    "--partition=gpu",
+    "--nodes=1",
+    "--ntasks=1",
+    "--gpus-per-node=nvidia_gh200_120gb:1",
+    "--cpus-per-task=16",
+    "--time=00:20:00",
+    "--array=0-49%64",
+    "--job-name=ca-finalists",
+    "--output=/nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/runs/ca-adamw/campaign/slurm/finalists-%A_%a.log",
+    "--chdir=/nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM",
+    "/nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/scripts/ca_adamw_job.sh",
+    "/nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/runs/ca-adamw/campaign",
+    "/nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/runs/ca-adamw/campaign/manifests/finalists-1796751538355673094.json"
+  ],
+  "batch": "/nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/runs/ca-adamw/campaign/manifests/finalists-1796751538355673094.json",
+  "stage": "finalists",
+  "trials": 50,
+  "tasks": 50
+}
