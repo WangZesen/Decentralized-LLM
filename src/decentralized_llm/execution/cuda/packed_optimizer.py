@@ -15,6 +15,7 @@ import triton
 import triton.language as tl
 from triton.language.extra.cuda import libdevice
 
+from decentralized_llm.algorithms.ca_adamw import CommunicationState, layer_name
 from decentralized_llm.config import Config
 from decentralized_llm.models.packed import PackedLlama
 from decentralized_llm.runtime import NonfiniteUpdateError
@@ -82,6 +83,7 @@ def _coefficients(LR, STEP, FINITE, COEF, B1: tl.constexpr, B2: tl.constexpr, WD
         tl.store(COEF, 1.0 - lr * WD)
         tl.store(COEF + 1, lr / c1)
         tl.store(COEF + 2, libdevice.sqrt(c2))
+        tl.store(COEF + 3, 1.0 / c1)
 
 
 @jit
@@ -101,6 +103,25 @@ def _adam(
     B2: tl.constexpr,
     EPS: tl.constexpr,
     BLOCK: tl.constexpr,
+    CA: tl.constexpr,
+    N: tl.constexpr,
+    CALIBRATION: tl.constexpr,
+    B3: tl.constexpr,
+    STRENGTH: tl.constexpr,
+    WARMUP: tl.constexpr,
+    GUARD: tl.constexpr,
+    LAYER: tl.constexpr,
+    PREVIEW: tl.constexpr,
+    N_LAYERS: tl.constexpr,
+    MIXED=None,
+    Q=None,
+    U=None,
+    PREV_LR=None,
+    LR=None,
+    STEP=None,
+    ENERGIES=None,
+    LAYER_SCALE=None,
+    LAYER_IDS=None,
 ):
     if tl.load(FINITE) != 0:
         block, worker = tl.program_id(0), tl.program_id(1)
@@ -119,17 +140,50 @@ def _adam(
             m = tl.fma(m - g, B1, g)
         v = v * B2 + (g * g) * (1.0 - B2)
         denominator = tl.sqrt(v) / tl.load(COEF + 2) + EPS
-        base = p
-        p = p * tl.where(decay != 0, tl.load(COEF), 1.0)
-        p = p - tl.load(COEF + 1) * m / denominator
-        if FEEDBACK_GAMMA != 0:
-            delta = p - base
-            previous = tl.load(HISTORY + address, i < size, other=0.0)
-            p = (p + FEEDBACK_GAMMA * delta) - FEEDBACK_GAMMA * previous
-            tl.store(HISTORY + address, delta, i < size)
-        tl.store(P + address, p, i < size)
-        tl.store(M + address, m, i < size)
-        tl.store(V + address, v, i < size)
+        a = tl.full((BLOCK,), 1.0, tl.float32)
+        if CA:
+            mixed = tl.load(MIXED + address, i < size, other=0.0)
+            q = tl.load(Q + address, i < size, other=0.0)
+            u = tl.load(U + address, i < size, other=0.0)
+            prev_lr = tl.load(PREV_LR).to(tl.float32)
+            sample = (p - mixed) / tl.where(prev_lr > 0, prev_lr, 1.0)
+            q = tl.where((prev_lr > 0) & (N > 1), q + (1.0 - B3) * (sample * sample - q), q)
+            if STRENGTH > 0 and N > 1:
+                if LAYER and not PREVIEW:
+                    group = tl.load(LAYER_IDS + block)
+                    a = tl.load(LAYER_SCALE + worker * N_LAYERS + group)
+                else:
+                    ratio = tl.minimum(1.0, tl.maximum(0.0, q / (CALIBRATION * u + GUARD)))
+                    k = (1.0 - B1) / (1.0 + B1)
+                    factor = (k + (1.0 - k) * ratio) / (k + (1.0 / N - k) * ratio)
+                    active = (prev_lr > 0) & (tl.load(STEP) >= WARMUP)
+                    a = tl.where(active, libdevice.pow(factor, STRENGTH / 2.0), 1.0)
+            direction = (tl.load(COEF + 3) * m) / denominator
+            applied = a * direction
+            if PREVIEW:
+                pos = (worker * tl.num_programs(0) + block) * 2
+                tl.store(ENERGIES + pos, tl.sum(tl.where(i < size, direction * direction, 0.0), 0))
+                tl.store(ENERGIES + pos + 1, tl.sum(tl.where(i < size, applied * applied, 0.0), 0))
+            else:
+                tl.store(Q + address, q, i < size)
+                new_u = tl.where(tl.load(LR) > 0, u + (1.0 - B3) * (applied * applied - u), u)
+                tl.store(U + address, new_u, i < size)
+            p = mixed
+        if not PREVIEW:
+            base = p
+            p = p * tl.where(decay != 0, tl.load(COEF), 1.0)
+            delta = tl.load(COEF + 1) * m / denominator
+            if CA:
+                delta = delta * a
+            p = p - delta
+            if FEEDBACK_GAMMA != 0:
+                delta = p - base
+                previous = tl.load(HISTORY + address, i < size, other=0.0)
+                p = (p + FEEDBACK_GAMMA * delta) - FEEDBACK_GAMMA * previous
+                tl.store(HISTORY + address, delta, i < size)
+            tl.store(P + address, p, i < size)
+            tl.store(M + address, m, i < size)
+            tl.store(V + address, v, i < size)
 
 
 @jit
@@ -206,6 +260,7 @@ class ArenaAdamW:
         self.arena = model.parameter_storage
         if not self.arena.is_cuda or self.arena.dtype != torch.float32:
             raise ValueError("GH200 AdamW requires FP32 CUDA arenas")
+        self.ca = CommunicationState(self.arena, config) if config.optimizer.name == "ca_adamw" else None
         self.feedback_gamma = config.distributed.error_feedback_gamma
         self.previous_update = torch.zeros_like(self.arena) if self.feedback_gamma != 0 else None
         self.first_moment_storage = torch.zeros_like(self.arena)
@@ -227,13 +282,26 @@ class ArenaAdamW:
             for offset in range(0, entry.numel, self.block)
         ]
         self.descriptors = torch.tensor(desc, dtype=torch.int64, device=self.arena.device)
+        self.layer_ranges = []
+        self.layer_energies = self.layer_scales = self.layer_ids = None
+        if self.ca and config.optimizer.ca_granularity == "layer":
+            groups: dict[str, int] = {}
+            ids = [groups.setdefault(layer_name(model.layout[row[0]].name), len(groups)) for row in desc]
+            for group in range(len(groups)):
+                first = ids.index(group)
+                end = first + ids.count(group)
+                assert all(value == group for value in ids[first:end])
+                self.layer_ranges.append((first, end))
+            self.layer_ids = torch.tensor(ids, device=self.arena.device)
+            self.layer_energies = self.arena.new_zeros((self.workers, len(desc), 2))
+            self.layer_scales = self.arena.new_ones((self.workers, len(groups)))
         self.pointers = torch.empty(len(self.parameters), dtype=torch.int64, device=self.arena.device)
         self.parts = triton.cdiv(self.stride, self.block)
         self.partial = self.arena.new_empty((self.workers, self.parts))
         self.scales = self.arena.new_ones(self.workers)
         self.norms = self.arena.new_zeros(self.workers)
         self.losses = self.arena.new_zeros(self.workers)
-        self.coefficients = self.arena.new_empty(3)
+        self.coefficients = self.arena.new_empty(4)
         self.lr = torch.tensor(config.optimizer.lr, dtype=torch.float64, device=self.arena.device)
         self.gamma = self.arena.new_tensor(1.0)
         self.finite = torch.ones((), dtype=torch.int32, device=self.arena.device)
@@ -286,7 +354,7 @@ class ArenaAdamW:
         self.bind_gradients()
         self._capturing, self._finalized = False, True
 
-    def mix(self):
+    def mix(self, *, commit: bool = True):
         if self.scratch is None or self.workers == 1:
             return
         _mix[(self.parts, self.workers)](
@@ -303,6 +371,8 @@ class ArenaAdamW:
             self.block,
             enable_fp_fusion=False,
         )
+        if not commit:
+            return
         _commit_mix[(triton.cdiv(self.arena.numel(), self.block),)](
             self.arena, self.scratch, self.finite, self.arena.numel(), self.block
         )
@@ -341,8 +411,8 @@ class ArenaAdamW:
         )
         decentralized = self.config.distributed if self.config.distributed.mode == "decentralized" else None
         if decentralized and decentralized.scheme == "awc":
-            self.mix()
-        _adam[(len(self.descriptors), self.workers)](
+            self.mix(commit=self.ca is None)
+        adam_args = (
             self.arena,
             self.gradients,
             self.first_moment_storage,
@@ -358,8 +428,43 @@ class ArenaAdamW:
             cfg.beta2,
             cfg.eps,
             self.block,
-            enable_fp_fusion=False,
         )
+        launch = _adam[(len(self.descriptors), self.workers)]
+        ca_args: dict[str, Any] = dict(
+            CA=self.ca is not None,
+            N=self.workers,
+            CALIBRATION=self.ca.coefficient if self.ca else 1.0,
+            B3=cfg.ca_beta3,
+            STRENGTH=cfg.ca_gamma,
+            WARMUP=cfg.ca_warmup_steps,
+            GUARD=cfg.ca_eps,
+            LAYER=False,
+            N_LAYERS=1,
+        )
+        if self.ca is not None:
+            ca_args.update(
+                MIXED=self.scratch if self.workers > 1 else self.arena,
+                Q=self.ca.q,
+                U=self.ca.u,
+                PREV_LR=self.ca.previous_lr,
+                LR=self.lr,
+                STEP=self.completed,
+            )
+            if self.layer_energies is not None and self.layer_scales is not None:
+                ca_args.update(
+                    LAYER=True,
+                    ENERGIES=self.layer_energies,
+                    LAYER_SCALE=self.layer_scales,
+                    LAYER_IDS=self.layer_ids,
+                    N_LAYERS=len(self.layer_ranges),
+                )
+                launch(*adam_args, **ca_args, PREVIEW=True, enable_fp_fusion=False)
+                for index, (first, end) in enumerate(self.layer_ranges):
+                    raw, scaled = self.layer_energies[:, first:end].sum(dim=1).unbind(1)
+                    self.layer_scales[:, index].copy_(torch.where(raw > 0, (scaled / raw).sqrt(), 1))
+        launch(*adam_args, **ca_args, PREVIEW=False, enable_fp_fusion=False)
+        if self.ca is not None:
+            self.ca.previous_lr.copy_(torch.where(self.finite != 0, self.lr, self.ca.previous_lr))
         if decentralized and decentralized.scheme == "atc":
             self.mix()
         _commit_metrics[(1,)](
@@ -416,12 +521,16 @@ class ArenaAdamW:
             dict(group, params=[entry.name for entry in self.model.layout if (len(entry.shape) >= 2) == (index == 0)])
             for index, group in enumerate(self._groups())
         ]
-        return dict(state=state, param_groups=groups)
+        local: dict[str, Any] = dict(state=state, param_groups=groups)
+        if self.ca is not None:
+            local["ca"] = {**self.ca.state_dict(), "q": self.ca.q[worker], "u": self.ca.u[worker]}
+        return local
 
     def state_dict(self):
         self.inspect()
         return dict(
             version=1,
+            **({"ca": self.ca.state_dict()} if self.ca is not None else {}),
             previous_update=self.previous_update,
             layout=self.model.layout_metadata(),
             first_moment_storage=self.first_moment_storage,
@@ -471,6 +580,7 @@ class ArenaAdamW:
                 raise ValueError("missing or incompatible error_feedback previous_update")
         elif previous is not None:
             raise ValueError("unexpected error_feedback previous_update")
+        CommunicationState.restore(self.ca, state.get("ca"))
         if self.previous_update is not None:
             self.previous_update.copy_(cast(torch.Tensor, previous))
         # Validation precedes every mutation; captured tensors retain their storage.

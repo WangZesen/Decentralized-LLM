@@ -88,7 +88,7 @@ class DataConfig(StrictModel):
 
 
 class OptimizerConfig(StrictModel):
-    name: Literal["adamw", "muon_adamw"] = "adamw"
+    name: Literal["adamw", "muon_adamw", "ca_adamw"] = "adamw"
     lr: float = Field(default=1e-3, gt=0)
     muon_lr_ratio: float = Field(default=1.0, gt=0)
     muon_momentum: float = Field(default=0.95, ge=0, lt=1)
@@ -98,9 +98,19 @@ class OptimizerConfig(StrictModel):
     weight_decay: float = Field(default=0.1, ge=0)
     grad_clip: float | None = Field(default=1.0, gt=0)
 
+    ca_gamma: float = Field(default=0.5, ge=0, le=1, allow_inf_nan=False)
+    ca_beta3: float = Field(default=0.99, ge=0, lt=1)
+    ca_warmup_steps: int = Field(default=100, ge=0, strict=True)
+    ca_eps: float = Field(default=1e-12, gt=0, allow_inf_nan=False)
+    ca_granularity: Literal["coordinate", "layer"] = "coordinate"
+
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
+        if self.name != "ca_adamw":
+            exclude.update(name for name in type(self).model_fields if name.startswith("ca_"))
+        else:
+            exclude.update({"muon_lr_ratio", "muon_momentum"})
         return self.model_dump(mode="json", exclude=exclude)
 
 
@@ -328,6 +338,14 @@ class Config(StrictModel):
             raise ValueError("local launch supports exactly one node")
         if self.runtime.training_backend == "packed" and self.runtime.compile_scope == "blocks":
             raise ValueError("packed execution supports compile_scope=model only")
+        if self.optimizer.name == "ca_adamw" and (
+            self.runtime.training_backend != "packed"
+            or self.distributed.mode != "decentralized"
+            or self.distributed.scheme != "awc"
+            or self.distributed.topology not in ("complete", "one_peer_ring")
+            or self.distributed.error_feedback_gamma != 0
+        ):
+            raise ValueError("CA-AdamW requires packed complete or ring AWC with error feedback disabled")
         _ = self.micro_batch_size
         if (
             self.runtime.training_backend == "distributed"

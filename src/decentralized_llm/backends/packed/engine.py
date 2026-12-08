@@ -39,7 +39,7 @@ class PackedBackend:
             self.execution.policy["backend"] in ("gh200", "a100")
             and self.config.runtime.fused_optimizer
             and self.config.runtime.decentralized_optimizer != "reference"
-            and self.config.optimizer.name == "adamw"
+            and self.config.optimizer.name in ("adamw", "ca_adamw")
         ):
             from decentralized_llm.execution.cuda.capture import CapturedUpdate
             from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
@@ -96,9 +96,12 @@ class PackedBackend:
             norms = self.optimizer.clip_grad_norm_(cfg.optimizer.grad_clip)
             if not torch.isfinite(loss_sum).all():
                 raise NonfiniteUpdateError("nonfinite packed loss")
-            if cfg.distributed.mode == "decentralized" and cfg.distributed.scheme == "awc":
-                self.model.mix_(cfg.distributed.topology, step)
-            self.optimizer.step()
+            if cfg.optimizer.name == "ca_adamw":
+                self.optimizer.step_awc(cfg.distributed.topology, step)
+            else:
+                if cfg.distributed.mode == "decentralized" and cfg.distributed.scheme == "awc":
+                    self.model.mix_(cfg.distributed.topology, step)
+                self.optimizer.step()
             if cfg.distributed.mode == "decentralized" and cfg.distributed.scheme == "atc":
                 self.model.mix_(cfg.distributed.topology, step)
             if not collect_metrics:
@@ -153,6 +156,11 @@ class PackedBackend:
                     "triton" if self.capture is not None else getattr(self.optimizer, "implementation", "reference")
                 ),
                 "history_bytes": previous.nbytes if previous is not None else 0,
+                **(
+                    {"communication_state_bytes": sum(t.nbytes for t in self.optimizer.ca.tensors().values())}
+                    if getattr(self.optimizer, "ca", None) is not None
+                    else {}
+                ),
                 "scratch_bytes": (
                     self.optimizer.scratch.nbytes if self.capture is None and self.optimizer.scratch is not None else 0
                 ),

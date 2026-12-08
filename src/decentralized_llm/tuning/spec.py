@@ -282,7 +282,7 @@ def numeric_recipe(config: Config) -> Record:
         raw["training"].pop("data_reuse_order")
     raw["optimizer"] = config.optimizer.recipe()
     muon_mode = config.runtime.resolved_muon_optimizer()
-    if config.optimizer.name == "adamw" or muon_mode == "reference":
+    if config.optimizer.name != "muon_adamw" or muon_mode == "reference":
         raw["runtime"].pop("muon_optimizer")
     else:
         raw["runtime"]["muon_optimizer"] = muon_mode

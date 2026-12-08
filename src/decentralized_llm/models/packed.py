@@ -216,14 +216,14 @@ class PackedLlama(nn.Module):
             model.get_parameter(entry.name).copy_(average[entry.start : entry.start + entry.numel].view(entry.shape))
 
     @torch.no_grad()
-    def mix_(self, topology: str, step: int, gamma: float = 1.0):
+    def mixed_parameters(self, topology: str, step: int, gamma: float = 1.0) -> Tensor:
         if topology not in ("complete", "one_peer_ring", "one_peer_exponential") or step < 0:
             raise ValueError("invalid topology or step")
         validate_topology_size(topology, self.num_models)
         if not math.isfinite(gamma) or not 0 <= gamma <= 1:
             raise ValueError("mixing gamma must be finite and in [0, 1]")
         if self.num_models == 1 or gamma == 0:
-            return
+            return self.parameter_storage
         arena = self.parameter_storage
         if self._mix_scratch is None:
             self._mix_scratch = torch.empty_like(arena)
@@ -242,5 +242,12 @@ class PackedLlama(nn.Module):
             self._mix_scratch.add_(arena).mul_(0.5)
         if gamma != 1:
             self._mix_scratch.mul_(gamma).add_(arena, alpha=1 - gamma)
-        arena.copy_(self._mix_scratch)
+        return self._mix_scratch
+
+    @torch.no_grad()
+    def mix_(self, topology: str, step: int, gamma: float = 1.0):
+        mixed = self.mixed_parameters(topology, step, gamma)
+        if mixed is self.parameter_storage:
+            return
+        self.parameter_storage.copy_(mixed)
         torch.autograd.graph.increment_version(tuple(self.parameters()))

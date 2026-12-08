@@ -63,6 +63,8 @@ class CapturedUpdate:
             "losses": optimizer.losses,
             "norms": optimizer.norms,
         }
+        if optimizer.ca is not None:
+            state.update(optimizer.ca.tensors())
         if optimizer.previous_update is not None:
             state["previous_update"] = optimizer.previous_update
         return state

@@ -3,6 +3,7 @@
 import torch
 from torch import nn
 
+from decentralized_llm.algorithms.ca_adamw import CommunicationState, layer_name
 from decentralized_llm.config import Config
 from decentralized_llm.models.packed import PackedLlama
 from decentralized_llm.runtime import clip_grad_norm_
@@ -15,6 +16,7 @@ class PackedAdamW:
         self.layout = model.layout
         self._parameters = tuple(model.parameters())
         self._arena = model.parameter_storage
+        self.ca = CommunicationState(self._arena, config) if config.optimizer.name == "ca_adamw" else None
         self.feedback_gamma = config.distributed.error_feedback_gamma
         self.previous_update = torch.zeros_like(self._arena) if self.feedback_gamma != 0 else None
         self.scratch = torch.empty_like(self._arena) if self.previous_update is not None else None
@@ -95,9 +97,42 @@ class PackedAdamW:
             self.previous_update.copy_(self.scratch)
         torch.autograd.graph.increment_version(self._parameters)
 
+    @torch.no_grad()
+    def step_awc(self, topology: str, step: int) -> None:
+        """Observe the unmixed parameters and use the exact direction, excluding decay."""
+        ca = self.ca
+        assert ca is not None
+        mixed = self.model.mixed_parameters(topology, step)
+        multiplier = ca.observe(self._arena, mixed, step)
+        self._arena.copy_(mixed)
+        self.step()
+        cfg = ca.cfg
+        lr = self.param_groups[0]["lr"]
+        if lr > 0:
+            direction = self.first_moment_storage / (1 - cfg.beta1 ** (step + 1))
+            direction.div_((self.second_moment_storage / (1 - cfg.beta2 ** (step + 1))).sqrt_().add_(cfg.eps))
+            if cfg.ca_granularity == "layer":
+                groups: dict[str, list[slice]] = {}
+                for entry in self.layout:
+                    groups.setdefault(layer_name(entry.name), []).append(slice(entry.start, entry.start + entry.numel))
+                for indices in groups.values():
+                    raw = sum((direction[:, idx].square().sum(1) for idx in indices), self._arena.new_zeros(len(mixed)))
+                    corrected = sum(
+                        ((direction[:, idx] * multiplier[:, idx]).square().sum(1) for idx in indices),
+                        self._arena.new_zeros(len(mixed)),
+                    )
+                    scale = torch.where(raw > 0, (corrected / raw).sqrt(), 1)
+                    for idx in indices:
+                        multiplier[:, idx] = scale[:, None]
+            ca.u.lerp_((direction * multiplier).square(), 1 - cfg.ca_beta3)
+            if cfg.ca_gamma > 0:
+                self._arena.addcmul_(direction, multiplier.sub_(1), value=-lr)
+        ca.previous_lr.fill_(lr)
+
     def state_dict(self) -> TorchState:
         return {
             "version": 1,
+            **({"ca": self.ca.state_dict()} if self.ca is not None else {}),
             "previous_update": self.previous_update,
             "layout": self.model.layout_metadata(),
             "first_moment_storage": self.first_moment_storage,
@@ -120,6 +155,7 @@ class PackedAdamW:
         names = [entry.name for entry in self.layout]
         name_by_id = {id(p): name for name, p in zip(names, parameters, strict=True)}
         return dict(
+            **({"ca": {**self.ca.state_dict(), "q": self.ca.q[worker], "u": self.ca.u[worker]}} if self.ca else {}),
             state={name: optimizer.state[p] for name, p in zip(names, parameters, strict=True)},
             param_groups=[
                 {**group, "params": [name_by_id[id(p)] for p in group["params"]]} for group in optimizer.param_groups
@@ -145,6 +181,7 @@ class PackedAdamW:
         for optimizer, parameters, worker in zip(self.optimizers, self.local_parameters, state["workers"], strict=True):
             if len(worker["steps"]) != len(parameters) or len(worker["groups"]) != len(optimizer.param_groups):
                 raise ValueError("incompatible optimizer parameter groups")
+        CommunicationState.restore(self.ca, state.get("ca"))
         if self.previous_update is not None:
             assert isinstance(previous, torch.Tensor)
             self.previous_update.copy_(previous)

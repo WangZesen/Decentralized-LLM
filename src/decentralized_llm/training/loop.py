@@ -6,12 +6,13 @@ import socket
 import sys
 import time
 import traceback
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import torch
 
-from decentralized_llm.backends.api import Runtime
+from decentralized_llm.backends.api import Runtime, TrainingBackend
 from decentralized_llm.backends.factory import create_backend, runtime_for
 from decentralized_llm.config import Config, save_config
 from decentralized_llm.data.cache import TokenCache, training_boundaries
@@ -54,7 +55,13 @@ class ThroughputWindow:
         return throughput
 
 
-def train(config: Config, resume: Path | None = None, *, stop_after_steps: int | None = None) -> dict:
+def train(
+    config: Config,
+    resume: Path | None = None,
+    *,
+    stop_after_steps: int | None = None,
+    backend_factory: Callable[[Config, torch.device, Runtime], TrainingBackend] | None = None,
+) -> dict:
     session_started = time.perf_counter()
     output = config.runtime.output_dir
     output.mkdir(parents=True, exist_ok=True)
@@ -121,7 +128,7 @@ def train(config: Config, resume: Path | None = None, *, stop_after_steps: int |
                 "cpu_affinity": sorted(os.sched_getaffinity(0)),
             },
         )
-        backend = create_backend(config, device, runtime)
+        backend = (backend_factory or create_backend)(config, device, runtime)
         model, optimizer = backend.model, backend.optimizer
         progress = {
             "cursor": 0,
@@ -335,7 +342,7 @@ def evaluate_checkpoint(config: Config, checkpoint: Path, full: bool = True) -> 
     try:
         cache = TokenCache(config.data.cache_dir)
         cache.validate_config(config)
-        backend = create_backend(config, device, runtime)
+        backend = (backend_factory or create_backend)(config, device, runtime)
         model = backend.model
         load_checkpoint(checkpoint, config, cache, model, optimizer=None, backend=backend)
         result = dict(evaluate(model, cache, config, device, full, backend=backend))
