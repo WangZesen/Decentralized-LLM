@@ -467,6 +467,22 @@ def analyze(root: Path, out: Path):
         assert o["source"] == inputs["source_commit"]
         digest = verify_endpoint(root, r, o, expected[r["vocab"], r["topology"]])
         assert digest == pinned_digest, f"source mismatch for trial {r['id']}"
+        trial_dir = root / "trials" / r["id"]
+        attempt_dir = trial_dir / o["attempt"]
+        artifacts = {
+            "outcome": trial_dir / "outcome.json",
+            "config": attempt_dir / "config.yaml",
+            "metrics": attempt_dir / "metrics.jsonl",
+            "events": attempt_dir / "events.jsonl",
+            "result": attempt_dir / "result.json",
+            "shadow": attempt_dir / "shadow.npz",
+        }
+        hashes = {}
+        for label, path in artifacts.items():
+            hashes[f"{label}_sha256"] = ""
+            if path.exists():
+                with path.open("rb") as stream:
+                    hashes[f"{label}_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
         trials.append(
             dict(
                 id=r["id"],
@@ -479,11 +495,7 @@ def analyze(root: Path, out: Path):
                 loss=o.get("loss"),
                 source=o["source"],
                 source_sha256=digest,
-                result_sha256=(
-                    hashlib.sha256((run_dir(root, r) / "result.json").read_bytes()).hexdigest()
-                    if o["status"] == "complete"
-                    else ""
-                ),
+                **hashes,
                 job=o["job"],
                 task=o["task"],
                 attempt=o["attempt"],
