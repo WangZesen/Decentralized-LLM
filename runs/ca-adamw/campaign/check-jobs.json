@@ -1,0 +1,18 @@
+{
+  "jobs": [
+    "6365797",
+    "6366158",
+    "6366268",
+    "6366511",
+    "6366549",
+    "6366742"
+  ],
+  "purposes": {
+    "6365797": "initial GPU correctness and regression",
+    "6366158": "captured replay and regression",
+    "6366268": "four-way CPU suite on allocated GH200 nodes",
+    "6366511": "CPU group 1 rerun after Muon compatibility fix",
+    "6366549": "independent ring covariance Monte Carlo",
+    "6366742": "ring covariance Monte Carlo after removing optional reporting dependency"
+  }
+}

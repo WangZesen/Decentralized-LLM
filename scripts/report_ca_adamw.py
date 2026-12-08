@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import math
+import subprocess
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean
@@ -16,7 +17,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 from ca_adamw_study import ACCOUNT, CELLS, STAGES, candidate, ranked, read, result, write
 from report_style import METHOD_COLORS, METHOD_LABELS, METHOD_ORDER
-from scipy.stats import rankdata, t
 
 
 def csv_file(path: Path, rows: list[dict]):
@@ -34,7 +34,11 @@ def run_dir(root: Path, row: dict):
 
 
 def rank_correlations(left: np.ndarray, right: np.ndarray):
-    a, b = (rankdata(x, axis=-1).astype(float) for x in (left, right))
+    def midranks(values: np.ndarray):
+        _, positions, counts = np.unique(values, return_inverse=True, return_counts=True)
+        return (counts.cumsum() - (counts - 1) / 2)[positions]
+
+    a, b = (np.apply_along_axis(midranks, -1, x) for x in (left, right))
     a -= a.mean(axis=-1, keepdims=True)
     b -= b.mean(axis=-1, keepdims=True)
     divisor = np.sqrt((a * a).sum(-1) * (b * b).sum(-1))
@@ -179,6 +183,94 @@ def verify_endpoint(root: Path, row: dict, receipt: dict, expected: dict):
     return run["environment"]["source_sha256"]
 
 
+def repeatability(root: Path, out: Path):
+    rows = []
+    for vocab, topo in CELLS:
+        shadow = next(r for r in read(root / "manifests/shadow.json") if (r["vocab"], r["topology"]) == (vocab, topo))
+        plain = {k: v for k, v in shadow["values"].items() if not k.startswith("ca_")} | {"name": "adamw"}
+        configurations = {
+            "AWC screen": candidate(vocab, topo, plain),
+            "AWC repeat": candidate(vocab, topo, plain, repeat=True),
+            "CA strength zero": candidate(vocab, topo, shadow["values"], repeat=True),
+            "CA shadow": shadow,
+        }
+        for mode, trial in configurations.items():
+            detail = detailed(root, trial)
+            rows.append(dict(vocab=vocab, topology=topo, mode=mode, seed=42, **detail))
+    csv_file(out / "repeatability.csv", rows)
+    return rows
+
+
+def slurm_audit(root: Path, out: Path):
+    ids = {read(p)["job"] for p in (root / "slurm").glob("*.json")}
+    ids.update(read(root / "check-jobs.json")["jobs"])
+    fields = ["job", "name", "account", "state", "resources", "elapsed_seconds", "exit_code"]
+    command = [
+        "sacct",
+        "-nXP",
+        "-j",
+        ",".join(sorted(ids)),
+        "-o",
+        "JobID%55,JobName%55,Account%55,State%25,AllocTRES%180,ElapsedRaw,ExitCode",
+    ]
+    rows = [
+        dict(zip(fields, line.split("|"), strict=True))
+        for line in subprocess.check_output(command, text=True).splitlines()
+        if line.strip()
+    ]
+    assert all(r["account"] == ACCOUNT and "gres/gpu=1" in r["resources"] for r in rows)
+    assert ids == {r["job"].split("_")[0] for r in rows}
+    states = {r["job"]: r["state"] for r in rows}
+    for path in (root / "trials").glob("*/outcome.json"):
+        rec = read(path)
+        key = f"{rec['job']}_{rec['task']}"
+        assert key in states, f"missing Slurm task {key}"
+    csv_file(out / "slurm-jobs.csv", rows)
+
+
+def check_calibration(root: Path, out: Path):
+    from ca_adamw_study import archive
+
+    from decentralized_llm.algorithms.ca_adamw import calibration
+    from decentralized_llm.algorithms.topology import peer_for
+    from decentralized_llm.tuning.spec import Phase, grid
+
+    betas = set()
+    for vocab, topo in CELLS:
+        report = read(archive(root, vocab, topo) / "report.json")
+        phase = Phase.model_validate(report["phases"][1]["definition"])
+        betas.update(p["value"] for p in grid(phase.search["optimizer.beta1"]))
+        betas.add(report["winner"]["values"]["optimizer.beta1"])
+    peers = [[peer_for(w, 8, "one_peer_ring", phase) for w in range(8)] for phase in range(2)]
+    rows = []
+    for j, beta in enumerate(sorted(betas)):
+        rng = np.random.default_rng(413254 + j)
+        z = rng.normal(size=(8, 1024))
+        x = np.zeros_like(z)
+        energy = np.zeros((2, 8))
+        for step in range(3600):
+            mixed = (x + x[peers[step % 2]]) * 0.5
+            if step >= 600:
+                energy[step % 2] += ((x - mixed) ** 2).mean(axis=1) / 1500
+            x = mixed - z
+            z = beta * z + math.sqrt(1 - beta**2) * rng.normal(size=z.shape)
+        target = calibration(8, "one_peer_ring", beta)
+        for phase in range(2):
+            for worker, empirical in enumerate(energy[phase]):
+                rows.append(
+                    dict(
+                        beta1=beta,
+                        phase=phase,
+                        worker=worker,
+                        modeled_C=target,
+                        empirical_C=float(empirical),
+                        relative_error=float(empirical / target - 1),
+                    )
+                )
+        assert np.allclose(energy, target, rtol=0.04)
+    csv_file(out / "ring-calibration.csv", rows)
+
+
 def detailed(root: Path, row: dict):
     path = run_dir(root, row)
     receipt = read(path.parent / "outcome.json")
@@ -199,7 +291,10 @@ def detailed(root: Path, row: dict):
 def paired(gain: np.ndarray):
     n = len(gain)
     estimate = float(gain.mean())
-    radius = float(t.ppf(0.975, n - 1)) * float(gain.std(ddof=1)) / math.sqrt(n)
+    if n != 8:
+        raise ValueError("the paired comparison requires all eight frozen holdout seeds")
+    # Two-sided 95% Student interval for the eight independent paired differences (7 df).
+    radius = 2.3646242515927844 * float(gain.std(ddof=1)) / math.sqrt(n)
     return dict(
         gain=estimate,
         low=estimate - radius,
@@ -412,16 +507,24 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("--shadow-only", action="store_true")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--calibration-only", action="store_true")
+    parser.add_argument("--slurm-audit", action="store_true")
     args = parser.parse_args()
     root = args.root.resolve()
     out = args.output or root.parent / "results"
     out.mkdir(exist_ok=True)
+    if args.calibration_only:
+        check_calibration(root, out)
+        return
+    if args.slurm_audit:
+        slurm_audit(root, out)
     archived_references(root, out)
     plot_shadow(out, diagnostics(root, out))
     if not args.shadow_only:
         effects, _, _, _ = analyze(root, out)
         plot_effects(out, effects)
         plot_screen(root, out)
+        repeatability(root, out)
 
 
 if __name__ == "__main__":

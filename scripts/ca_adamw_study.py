@@ -19,7 +19,7 @@ import yaml
 
 ACCOUNT = "naiss2026-4-1026-gpu"
 CELLS = [(v, t) for v in (8192, 32000) for t in ("cmp", "ring")]
-STAGES = ("shadow", "screen", "boundary", "betas", "memory", "finalists", "holdout")
+STAGES = ("shadow", "repeatability", "screen", "boundary", "betas", "memory", "finalists", "holdout")
 type Row = dict
 
 
@@ -41,8 +41,10 @@ def archive(root: Path, vocab: int, topology: str):
     return root.parents[1] / "r-tuning" / name
 
 
-def candidate(vocab: int, topology: str, values: Row, seed: int = 42, *, shadow: bool = False):
+def candidate(vocab: int, topology: str, values: Row, seed: int = 42, *, shadow: bool = False, repeat: bool = False):
     rec = dict(vocab=vocab, topology=topology, values=values, seed=seed, shadow=shadow)
+    if repeat:
+        rec["repeat"] = True
     rec["id"] = hashlib.sha256(json.dumps(rec, sort_keys=True).encode()).hexdigest()[:20]
     return rec
 
@@ -95,6 +97,9 @@ def cell_rows(root: Path, stage: str, vocab: int, topo: str):
 
     if stage == "shadow":
         add(dict(base, name="ca_adamw", ca_gamma=0.0), shadow=True)
+    elif stage == "repeatability":
+        for recipe in (ordinary, dict(base, name="ca_adamw", ca_gamma=0.0)):
+            rows.append(candidate(vocab, topo, recipe, repeat=True))
     elif stage == "screen":
         for lr, wd, gamma in itertools.product((0.25, 0.5, 1, 2), (0.5, 1, 2), (0.0, 0.25, 0.5, 1.0)):
             recipe = dict(ordinary, lr=lr * base["lr"], weight_decay=wd * base["weight_decay"])

@@ -23,6 +23,8 @@ Each trial packs eight logical workers on one GH200 and uses complete or alterna
 
 All screening candidates run to the same 20-TPP endpoint as confirmation. The manifests deduplicate identical recipe–seed pairs across stages and ablations. Numerical divergence is an outcome. Infrastructure failures can be retried in separate attempt directories. Ordinary AWC and CA share data ordering and initialization rules. The production BF16 path permits numerical differences between independent runs at the same seed.
 
+After the shadow pilot, add one fresh ordinary AWC run and one uninstrumented zero-strength CA run at seed 42 in each cell. Compare these with the corresponding ordinary screen run and instrumented shadow run to measure run-to-run variability. Exclude these additional runs from recipe selection.
+
 ## Estimator diagnostics
 
 The shadow run samples up to 64 fixed coordinates from every parameter tensor, 4,736 coordinates in each model. After each training update it accumulates the bias-corrected beta2 EMAs of the mean squared clipped gradient and of the squared mean clipped gradient. Their Adam denominator ratio is the observed-history oracle. The CA prediction at step $t$ uses the residual at the start of that step and applied-direction energy through $t-1$. The oracle includes the gradients observed at $t$. Raw diagnostic arrays are independent of the model update.
