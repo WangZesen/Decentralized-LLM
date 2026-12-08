@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import subprocess
@@ -304,9 +305,34 @@ def paired(gain: np.ndarray):
     )
 
 
+def equal_training_time(root: Path, ordinary: dict, ca: dict):
+    curves = []
+    for row in (ordinary, ca):
+        path = run_dir(root, row)
+        epochs = [json.loads(line) for line in (path / "metrics.jsonl").read_text().splitlines()]
+        times = np.cumsum([e["train_seconds"] for e in epochs])
+        losses = [e["loss"] for e in epochs]
+        assert len(losses) == 40 and np.all(np.diff(times) > 0)
+        curves.append((times, losses))
+    common_time = min(times[-1] for times, _ in curves)
+    a, c = (np.interp(common_time, times, losses) for times, losses in curves)
+    return dict(
+        vocab=ca["vocab"],
+        topology=ca["topology"],
+        seed=ca["seed"],
+        training_seconds=float(common_time),
+        awc_subset_loss=float(a),
+        ca_subset_loss=float(c),
+        gain=float(a - c),
+        awc_epochs=float(np.interp(common_time, curves[0][0], np.arange(1, 41))),
+        ca_epochs=float(np.interp(common_time, curves[1][0], np.arange(1, 41))),
+    )
+
+
 def analyze(root: Path, out: Path):
     manifests = {s: read(root / "manifests" / f"{s}.json") for s in STAGES}
     winners, individual, effects, performance = [], [], [], []
+    equal_time, equal_summary = [], []
     for vocab, topo in CELLS:
         finalists = [r for r in manifests["finalists"] if r["vocab"] == vocab and r["topology"] == topo]
         best = {
@@ -349,6 +375,22 @@ def analyze(root: Path, out: Path):
                 )
             )
             winners.append(dict(vocab=vocab, topology=topo, arm=arm, recipe=recipe))
+        matched_times = [
+            equal_training_time(
+                root, candidate(vocab, topo, best["adamw"], seed), candidate(vocab, topo, best["ca_adamw"], seed)
+            )
+            for seed in range(45, 53)
+        ]
+        equal_time.extend(matched_times)
+        equal_summary.append(
+            dict(
+                vocab=vocab,
+                topology=topo,
+                **paired(np.array([r["gain"] for r in matched_times])),
+                awc_epochs=mean(r["awc_epochs"] for r in matched_times),
+                ca_epochs=mean(r["ca_epochs"] for r in matched_times),
+            )
+        )
         for arm in recipes:
             if arm != "CA":
                 effects.append(
@@ -361,6 +403,8 @@ def analyze(root: Path, out: Path):
                         **paired(losses[arm] - losses["CA"]),
                     )
                 )
+    csv_file(out / "equal-training-time.csv", equal_time)
+    csv_file(out / "equal-training-time-summary.csv", equal_summary)
     csv_file(out / "paired-seeds.csv", individual)
     csv_file(out / "paired-effects.csv", effects)
     csv_file(out / "performance.csv", performance)
@@ -391,6 +435,11 @@ def analyze(root: Path, out: Path):
                 loss=o.get("loss"),
                 source=o["source"],
                 source_sha256=digest,
+                result_sha256=(
+                    hashlib.sha256((run_dir(root, r) / "result.json").read_bytes()).hexdigest()
+                    if o["status"] == "complete"
+                    else ""
+                ),
                 job=o["job"],
                 task=o["task"],
                 attempt=o["attempt"],

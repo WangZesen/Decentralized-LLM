@@ -55,3 +55,5 @@ replica=runs/ca-adamw/replica
 ```
 
 All Slurm submissions use `naiss2026-4-1026-gpu`. The manifests record the stages, study recipes, seed IDs, allocation receipts, and individual attempt directories. Each successful attempt retains its resolved config, training and validation logs, and final result. Peak memory is the maximum allocated by PyTorch during the training process, including preparation and evaluation. Training throughput uses the recorded training seconds, excluding validation. Midpoint consensus error is the mean worker L2 distance from the averaged weights at epoch 20 of 40.
+
+The supplementary equal-training-time analysis uses the same fixed 1,024-block validation subset for each epoch evaluation. Within each held-out seed pair, choose the shorter cumulative training time of the two runs and linearly interpolate each run’s observed subset-loss curve at that time. The primary comparison still uses final full-validation loss at equal tokens.
