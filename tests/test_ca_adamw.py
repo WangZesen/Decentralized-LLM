@@ -1,6 +1,7 @@
 """Equation-level and captured-optimizer checks for communication-aware AdamW."""
 
 import copy
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -11,6 +12,7 @@ from decentralized_llm.algorithms.ca_adamw import calibration, layer_name
 from decentralized_llm.algorithms.packed_adamw import PackedAdamW
 from decentralized_llm.algorithms.topology import peer_for
 from decentralized_llm.config import Config
+from decentralized_llm.data.cache import TokenCache
 from decentralized_llm.models.initialization import initialize_model
 from decentralized_llm.models.packed import PackedLlama
 
@@ -209,3 +211,28 @@ def test_ca_capture_replays_resumed_history(tiny_config: Config, topology: str, 
             assert opt.ca is not None
             for key, value in control.ca.tensors().items():
                 assert torch.equal(value, opt.ca.tensors()[key])
+
+
+def test_reference_training_resume(tiny_config: Config, cache: TokenCache, tmp_path: Path):
+    from decentralized_llm.training.checkpoints import validate_checkpoint
+    from decentralized_llm.training.loop import train
+
+    cfg = configuration(tiny_config, 2, "one_peer_ring", 0.5, "coordinate")
+    cfg.training.tokens_per_parameters = 0.5
+    cfg.training.epoch_tokens_per_parameters = 0.25
+    full = train(cfg)
+    original = torch.load(cfg.runtime.output_dir / "final/packed.pt", weights_only=False)
+    assert original["optimizer"]["ca"]["q"].count_nonzero() and original["optimizer"]["ca"]["u"].count_nonzero()
+    cfg.runtime.output_dir = tmp_path / "interrupted"
+    train(cfg, stop_after_steps=3)
+    checkpoint = cfg.runtime.output_dir / "step-00000003"
+    cfg.runtime.output_dir = tmp_path / "resumed"
+    resumed = train(cfg, checkpoint)
+    saved = torch.load(cfg.runtime.output_dir / "final/packed.pt", weights_only=False)
+    assert resumed["validation"]["loss"] == full["validation"]["loss"]
+    assert torch.equal(original["model"]["parameter_storage"], saved["model"]["parameter_storage"])
+    for key in ("q", "u", "previous_lr"):
+        assert torch.equal(original["optimizer"]["ca"][key], saved["optimizer"]["ca"][key])
+    cfg.optimizer.ca_gamma = 0.125
+    with pytest.raises(ValueError, match="recipe"):
+        validate_checkpoint(checkpoint, cfg, cache)
