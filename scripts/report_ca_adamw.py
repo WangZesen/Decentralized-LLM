@@ -17,12 +17,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from ca_adamw_study import ACCOUNT, CELLS, STAGES, candidate, ranked, read, result, write
+from matplotlib.figure import Figure
 from report_style import METHOD_COLORS, METHOD_LABELS, METHOD_ORDER
+
+
+def save_figure(figure: Figure, path: Path):
+    with matplotlib.rc_context({"svg.hashsalt": "ca-adamw-study"}):
+        figure.savefig(path, metadata={"Date": None})
+    path.write_text("\n".join(line.rstrip() for line in path.read_text().splitlines()) + "\n")
+    plt.close(figure)
 
 
 def csv_file(path: Path, rows: list[dict]):
     with path.open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -171,6 +179,8 @@ def verify_endpoint(root: Path, row: dict, receipt: dict, expected: dict):
     events = [json.loads(line) for line in (path / "events.jsonl").read_text().splitlines()]
     run = next(e for e in events if e["event"] == "run")
     assert run["cache"] == expected["cache"] and run["world_size"] == 8 and run["physical_gpu_count"] == 1
+    assert run["initialization"] == "shared_seed_v1" and run["sampling"]["data_reuse_factor"] == 1
+    assert run["sampling"]["unique_training_tokens"] == {8192: 105250816, 32000: 196673536}[row["vocab"]]
     assert next(e for e in events if e["event"] == "execution")["policy"]["update_capture"]
     if receipt["status"] == "complete":
         result_record = read(path / "result.json")
@@ -204,7 +214,9 @@ def repeatability(root: Path, out: Path):
 
 def slurm_audit(root: Path, out: Path):
     ids = {read(p)["job"] for p in (root / "slurm").glob("*.json")}
-    ids.update(read(root / "check-jobs.json")["jobs"])
+    checks = root / "check-jobs.json"
+    if checks.exists():
+        ids.update(read(checks)["jobs"])
     fields = ["job", "name", "account", "state", "resources", "elapsed_seconds", "exit_code"]
     command = [
         "sacct",
@@ -305,6 +317,33 @@ def paired(gain: np.ndarray):
     )
 
 
+def finalist_table(root: Path, out: Path, manifests: dict):
+    table = []
+    for vocab, topo in CELLS:
+        arm = [r for r in manifests["finalists"] if r["vocab"] == vocab and r["topology"] == topo and r["seed"] == 42]
+        for name in ("adamw", "ca_adamw"):
+            candidates = [r for r in arm if r["values"]["name"] == name]
+            for rank, recipe in enumerate(ranked(root, candidates, [42, 43, 44]), 1):
+                losses = {
+                    f"seed{s}": read(run_dir(root, candidate(vocab, topo, recipe, s)) / "result.json")["validation"][
+                        "loss"
+                    ]
+                    for s in (42, 43, 44)
+                }
+                table.append(
+                    dict(
+                        vocab=vocab,
+                        topology=topo,
+                        method=name,
+                        rank=rank,
+                        mean=mean(losses.values()),
+                        **losses,
+                        recipe=json.dumps(recipe, sort_keys=True),
+                    )
+                )
+    csv_file(out / "finalist-rankings.csv", table)
+
+
 def equal_training_time(root: Path, ordinary: dict, ca: dict):
     curves = []
     for row in (ordinary, ca):
@@ -330,7 +369,10 @@ def equal_training_time(root: Path, ordinary: dict, ca: dict):
 
 
 def analyze(root: Path, out: Path):
+    from decentralized_llm.runtime import source_digest
+
     manifests = {s: read(root / "manifests" / f"{s}.json") for s in STAGES}
+    finalist_table(root, out, manifests)
     winners, individual, effects, performance = [], [], [], []
     equal_time, equal_summary = [], []
     for vocab, topo in CELLS:
@@ -416,6 +458,7 @@ def analyze(root: Path, out: Path):
             stage_membership[r["id"]].append(s)
             unique[r["id"]] = r
     inputs = read(root / "inputs.json")
+    pinned_digest = source_digest(root / "source" / inputs["source_commit"] / "src/decentralized_llm")
     expected = {(b["vocab"], b["topology"]): b for b in inputs["baselines"]}
     trials = []
     for r in unique.values():
@@ -423,6 +466,7 @@ def analyze(root: Path, out: Path):
         assert o and o["account"] == ACCOUNT and o["status"] in ("complete", "diverged")
         assert o["source"] == inputs["source_commit"]
         digest = verify_endpoint(root, r, o, expected[r["vocab"], r["topology"]])
+        assert digest == pinned_digest, f"source mismatch for trial {r['id']}"
         trials.append(
             dict(
                 id=r["id"],
@@ -475,8 +519,7 @@ def plot_effects(out: Path, effects: list[dict]):
         ax.grid(axis="x", alpha=0.22)
     axes[0].invert_yaxis()
     axes[1].legend(frameon=False)
-    fig.savefig(out / "paired-effects.svg")
-    plt.close(fig)
+    save_figure(fig, out / "paired-effects.svg")
 
 
 def plot_shadow(out: Path, summary: list[dict]):
@@ -503,8 +546,7 @@ def plot_shadow(out: Path, summary: list[dict]):
         ax.grid(axis="y", alpha=0.22)
     axes[0].set_ylabel("Median within-layer Spearman correlation")
     axes[1].legend(frameon=False, fontsize=8)
-    fig.savefig(out / "shadow-correlations.svg")
-    plt.close(fig)
+    save_figure(fig, out / "shadow-correlations.svg")
 
 
 def plot_screen(root: Path, out: Path):
@@ -555,8 +597,7 @@ def plot_screen(root: Path, out: Path):
         ax.set_xticks(range(len(strengths)), [f"{g:g}" for g in strengths])
         ax.set_xlabel("Correction strength")
         ax.set_ylabel("Peak LR")
-    fig.savefig(out / "lr-strength-screen.svg")
-    plt.close(fig)
+    save_figure(fig, out / "lr-strength-screen.svg")
     csv_file(out / "lr-strength-screen.csv", summary)
 
 

@@ -39,7 +39,7 @@ The eight YAML files in `results/configs` contain the independently tuned ordina
 
 ```bash
 source scripts/environment.sh
-"$DECENTRALIZED_PYTHON" -m decentralized_llm submit -c runs/ca-adamw/results/configs/8192-cmp-ca_adamw.yaml --account naiss2026-4-1026-gpu --set runtime.output_dir=runs/ca-adamw/replays/example
+account=naiss2026-4-1026-gpu "$DECENTRALIZED_PYTHON" -m decentralized_llm submit --no-local-config -c runs/ca-adamw/results/configs/8192-cmp-ca_adamw.yaml --set runtime.output_dir=runs/ca-adamw/replays/example
 ```
 
 ## Reproduction
@@ -51,9 +51,11 @@ source scripts/environment.sh
 replica=runs/ca-adamw/replica
 "$DECENTRALIZED_PYTHON" scripts/ca_adamw_study.py prepare "$replica" 6a5ed9c
 "$DECENTRALIZED_PYTHON" scripts/ca_adamw_study.py drive "$replica" --group 4 --cap 40
-"$DECENTRALIZED_PYTHON" scripts/report_ca_adamw.py "$replica" --output "$replica/results"
+"$DECENTRALIZED_PYTHON" scripts/report_ca_adamw.py "$replica" --output "$replica/results" --slurm-audit
 ```
 
 All Slurm submissions use `naiss2026-4-1026-gpu`. The manifests record the stages, study recipes, seed IDs, allocation receipts, and individual attempt directories. Each successful attempt retains its resolved config, training and validation logs, and final result. Peak memory is the maximum allocated by PyTorch during the training process, including preparation and evaluation. Training throughput uses the recorded training seconds, excluding validation. Midpoint consensus error is the mean worker L2 distance from the averaged weights at epoch 20 of 40.
+
+The independent ring simulation can be regenerated with `scripts/report_ca_adamw.py "$replica" --output "$replica/results" --calibration-only` in the same project environment. The main renderer verifies every logged training source against the pinned source tree, checks each training and validation token budget, and records the result-file hashes. The Slurm audit requires access to the cluster’s accounting records.
 
 The supplementary equal-training-time analysis uses the same fixed 1,024-block validation subset for each epoch evaluation. Within each held-out seed pair, choose the shorter cumulative training time of the two runs and linearly interpolate each run’s observed subset-loss curve at that time. The primary comparison still uses final full-validation loss at equal tokens.
