@@ -342,7 +342,7 @@ def evaluate_checkpoint(config: Config, checkpoint: Path, full: bool = True) -> 
     try:
         cache = TokenCache(config.data.cache_dir)
         cache.validate_config(config)
-        backend = (backend_factory or create_backend)(config, device, runtime)
+        backend = create_backend(config, device, runtime)
         model = backend.model
         load_checkpoint(checkpoint, config, cache, model, optimizer=None, backend=backend)
         result = dict(evaluate(model, cache, config, device, full, backend=backend))

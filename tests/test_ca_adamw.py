@@ -148,3 +148,64 @@ def test_ca_equations_resume_and_nonfinite(
         for old, new in zip(before, (model.parameter_storage, *opt.ca.tensors().values(), opt.completed), strict=True):
             assert torch.equal(old, new)
         assert not opt.finite.item()
+
+
+@pytest.mark.cuda
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
+@pytest.mark.parametrize(
+    "topology,gamma,granularity",
+    [("complete", 0.0, "coordinate"), ("one_peer_ring", 1.0, "coordinate"), ("complete", 0.5, "layer")],
+)
+def test_ca_capture_replays_resumed_history(tiny_config: Config, topology: str, gamma: float, granularity: str):
+    from decentralized_llm.data.sampling import BatchSpec
+    from decentralized_llm.execution.cuda.capture import CapturedUpdate
+    from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
+    from decentralized_llm.execution.native import TrainingExecution
+
+    cfg = configuration(tiny_config, 4, topology, gamma, granularity)
+    cfg.runtime.device = "cuda"
+    cfg.runtime.amp = True
+    cfg.runtime.deterministic = False
+    device = torch.device("cuda")
+    model = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg)).to(device)
+    reference = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg)).to(device)
+    opt = ArenaAdamW(model, cfg)
+    # gamma=0 is checked against the ordinary fused path, including exact parameter parity.
+    raw = cfg.model_dump()
+    if gamma == 0:
+        raw["optimizer"]["name"] = "adamw"
+    control = ArenaAdamW(reference, Config.model_validate(raw))
+    ordinary_execution = TrainingExecution(reference, cfg, device)
+    capture = CapturedUpdate(model, opt, TrainingExecution(model, cfg, device), cfg, device)
+    capture.prepare()
+    for step, lr in enumerate([0.01, 0.005, 0.012, 0.01, 0.0, 0.015]):
+        if step == 3:
+            snapshot = copy.deepcopy(opt.state_dict())
+            opt = ArenaAdamW(model, cfg)
+            opt.load_state_dict(snapshot)
+            capture = CapturedUpdate(model, opt, TrainingExecution(model, cfg, device), cfg, device)
+            capture.prepare()
+            assert opt.ca is not None
+            for key, tensor in opt.ca.tensors().items():
+                assert torch.equal(tensor, snapshot["ca"][key])
+        x = torch.randint(0, cfg.model.vocab_size, (8, 4), device=device)
+        y = torch.randint_like(x, high=cfg.model.vocab_size)
+        control.zero_grad()
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            losses = (
+                ordinary_execution(
+                    x.view(2, 4, 4).transpose(0, 1).contiguous(), y.view(2, 4, 4).transpose(0, 1).contiguous()
+                )
+                / 8
+            )
+        losses.sum().backward()
+        control.lr.fill_(lr)
+        control.step(losses.detach())
+        spec = BatchSpec(step * 8, step * 8 + 8, np.zeros(0, dtype=np.int64))
+        capture.execute(iter([((x, y), spec)]).__next__, lambda: None, spec.start, spec.stop, lr)
+        opt.inspect(step + 1)
+        assert torch.equal(model.parameter_storage, reference.parameter_storage)
+        if control.ca is not None:
+            assert opt.ca is not None
+            for key, value in control.ca.tensors().items():
+                assert torch.equal(value, opt.ca.tensors()[key])

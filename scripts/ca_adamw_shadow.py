@@ -95,6 +95,7 @@ class ShadowBackend(PackedBackend):
     def save(self, path: Path):
         np.savez_compressed(
             path,
+            allow_pickle=False,
             indices=self.indices.cpu().numpy(),
             parameter=self.names,
             layer=self.labels,

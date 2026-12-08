@@ -526,7 +526,7 @@ class ArenaAdamW:
             local["ca"] = {**self.ca.state_dict(), "q": self.ca.q[worker], "u": self.ca.u[worker]}
         return local
 
-    def state_dict(self):
+    def state_dict(self) -> dict[str, Any]:
         self.inspect()
         return dict(
             version=1,
