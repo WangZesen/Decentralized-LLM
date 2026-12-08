@@ -1,0 +1,125 @@
+model:
+  vocab_size: 32000
+  layers: 8
+  width: 192
+  heads: 3
+  ffn_width: 544
+  context_length: 512
+  rope_theta: 10000.0
+  norm_eps: 1.0e-05
+  init_std: 0.02
+data:
+  cache_dir: /nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/data/c4
+  dataset: allenai/c4
+  revision: main
+  source_dir: null
+  tokenizer: TinyLlama/TinyLlama-1.1B-intermediate-step-1431k-3T
+  tokenizer_revision: main
+  shuffle_seed: 42
+  shuffle_buffer: 100000
+  shuffle_max_input_shards: null
+  shard_tokens: 33554432
+  tokenize_batch_size: 256
+  prepare_workers: 8
+  loader_mode: auto
+  reader_threads: 4
+  prefetch_batches: 8
+  host_memory_mib: 2048
+  read_range_bytes: 1048576
+  coalesce_gap_bytes: 65536
+  max_read_amplification: 2.0
+  preload_max_read_amplification: 16.0
+  prepare_train_tokens: null
+  prepare_validation_tokens: null
+optimizer:
+  name: ca_adamw
+  lr: 0.015625
+  muon_lr_ratio: 1.0
+  muon_momentum: 0.95
+  beta1: 0.974003746425297
+  beta2: 0.996712898272925
+  eps: 1.0e-08
+  weight_decay: 0.1
+  grad_clip: 1.0
+  ca_gamma: 0.5
+  ca_beta3: 0.9
+  ca_warmup_steps: 500
+  ca_eps: 1.0e-12
+  ca_granularity: coordinate
+lr_schedule:
+  name: cosine
+  warmup_tokens_per_parameters: 4.0
+  min_lr_ratio: 0.0
+training:
+  tokens_per_parameters: 20.0
+  epoch_tokens_per_parameters: 0.5
+  data_reuse_factor: 1
+  data_reuse_order: reshuffle
+  batch_tokens: 65536
+  num_accumulation: 1
+  checkpoint_policy: none
+  checkpoint_epochs:
+  - 1
+  save_epoch_training_state: true
+  log_every: 50
+evaluation:
+  fp32_precision: null
+  subset_blocks: 1024
+  batch_size: 256
+  seed: 12345
+runtime:
+  fp32_precision: null
+  training_backend: packed
+  seed: 45
+  deterministic: false
+  device: cuda
+  amp: true
+  execution_backend: gh200
+  compile: auto
+  compile_mode: default
+  compile_cache_dir: /nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/.cache/compile
+  compile_scope: model
+  projection_fusion: true
+  fused_rope: auto
+  sdpa_backend: auto
+  cpu_affinity: none
+  fused_optimizer: true
+  muon_optimizer: auto
+  decentralized_optimizer: auto
+  attention_backend: sdpa
+  output_dir: /nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/runs/ca-adamw/replays/32000-ring-ca_adamw
+  cpu_threads: 8
+distributed:
+  mode: decentralized
+  nodes: 2
+  gpus_per_node: 4
+  backend: nccl
+  timeout_seconds: 300
+  rendezvous_port: 29500
+  topology: one_peer_ring
+  scheme: awc
+  error_feedback_gamma: 0.0
+  ddp_bucket_cap_mb: 25
+  ddp_gradient_as_bucket_view: false
+  ddp_batched_grad_copy: false
+  reuse_mix_buffers: true
+benchmark:
+  warmup: 20
+  steps: 40
+  windows: 3
+  min_seconds: 2.0
+  max_chunks: 8
+  profile: false
+  wait_for_resident: true
+launcher:
+  kind: slurm
+  partition: gpu
+  time: 00:30:00
+  cpus_per_task: null
+  memory: null
+  gpu_type: nvidia_gh200_120gb
+  constraint: null
+  qos: null
+  network: null
+  environment_script: /nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/scripts/environment.sh
+  environment_overlays: []

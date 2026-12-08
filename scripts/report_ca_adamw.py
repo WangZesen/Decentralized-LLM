@@ -363,6 +363,7 @@ def equal_training_time(root: Path, ordinary: dict, ca: dict):
         awc_subset_loss=float(a),
         ca_subset_loss=float(c),
         gain=float(a - c),
+        same_tokens_subset_gain=float(curves[0][1][-1] - curves[1][1][-1]),
         awc_epochs=float(np.interp(common_time, curves[0][0], np.arange(1, 41))),
         ca_epochs=float(np.interp(common_time, curves[1][0], np.arange(1, 41))),
     )
@@ -424,11 +425,15 @@ def analyze(root: Path, out: Path):
             for seed in range(45, 53)
         ]
         equal_time.extend(matched_times)
+        endpoint = paired(np.array([r["same_tokens_subset_gain"] for r in matched_times]))
         equal_summary.append(
             dict(
                 vocab=vocab,
                 topology=topo,
                 **paired(np.array([r["gain"] for r in matched_times])),
+                same_tokens_subset_gain=endpoint["gain"],
+                same_tokens_subset_low=endpoint["low"],
+                same_tokens_subset_high=endpoint["high"],
                 awc_epochs=mean(r["awc_epochs"] for r in matched_times),
                 ca_epochs=mean(r["ca_epochs"] for r in matched_times),
             )
@@ -510,7 +515,7 @@ def plot_effects(out: Path, effects: list[dict]):
     variants = ["Tuned AWC", "CA recipe, correction off", "Layer CA"]
     for ax, vocab in zip(axes, (8192, 32000), strict=True):
         ax.axvline(0, color="0.5", lw=1)
-        for topo, offset in zip([m for m in METHOD_ORDER if m in ("cmp", "ring")], (0.1, -0.1), strict=True):
+        for topo, offset in zip([m for m in METHOD_ORDER if m in ("cmp", "ring")], (-0.1, 0.1), strict=True):
             rows = [
                 next(r for r in effects if r["vocab"] == vocab and r["topology"] == topo and r["comparison"] == v)
                 for v in variants
@@ -528,6 +533,7 @@ def plot_effects(out: Path, effects: list[dict]):
         ax.set_title(f"{vocab:,} vocabulary")
         ax.set_yticks(range(3), variants)
         ax.set_xlabel("Comparator loss − CA loss (nats/token)")
+        ax.locator_params(axis="x", nbins=5)
         ax.grid(axis="x", alpha=0.22)
     axes[0].invert_yaxis()
     axes[1].legend(frameon=False)
