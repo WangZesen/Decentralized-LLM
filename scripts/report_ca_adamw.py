@@ -313,6 +313,15 @@ def analyze(root: Path, out: Path):
             n: ranked(root, [r for r in finalists if r["values"]["name"] == n], [42, 43, 44])[0]
             for n in ("adamw", "ca_adamw")
         }
+        config_dir = out / "configs"
+        config_dir.mkdir(exist_ok=True)
+        for name, recipe in best.items():
+            first = candidate(vocab, topo, recipe, 45)
+            cfg = yaml.safe_load((run_dir(root, first) / "config.yaml").read_text())
+            filename = f"{vocab}-{topo}-{name}"
+            cfg["runtime"]["output_dir"] = str(root.parent / "replays" / filename)
+            cfg["launcher"]["environment_script"] = str(root.parents[2] / "scripts/environment.sh")
+            (config_dir / f"{filename}.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         recipes = {
             "Tuned AWC": best["adamw"],
             "CA": best["ca_adamw"],

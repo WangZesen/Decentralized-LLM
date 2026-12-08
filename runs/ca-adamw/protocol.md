@@ -33,6 +33,15 @@ Both the spatial and temporal diagnostic predictions use full correction strengt
 
 Verify the modeled residual energy against the observed residual energy divided by unbiased cross-worker direction variance. Both sums use the same coordinates and steps. Report LR warmup, middle cosine decay, and the final tenth separately since division by the previous LR amplifies finite-precision residuals near the end. Complete mixing has coefficient 7/8. Ring calibration uses the stationary covariance of an independent unit-variance AR(1) update process propagated around the actual two-phase schedule. A separate stochastic simulation checks each phase and worker.
 
+## Using a selected optimizer recipe
+
+The eight YAML files in `results/configs` contain the independently tuned ordinary and CA winners. The CA fields are `optimizer.ca_gamma`, `optimizer.ca_beta3`, `optimizer.ca_warmup_steps`, `optimizer.ca_eps`, and `optimizer.ca_granularity`. Correction warmup is measured in updates, separately from the token-based LR warmup. The replay YAMLs select seed 45 and the normal project environment. From this feature branch, submit an individual recipe with a fresh output directory.
+
+```bash
+source scripts/environment.sh
+"$DECENTRALIZED_PYTHON" -m decentralized_llm submit -c runs/ca-adamw/results/configs/8192-cmp-ca_adamw.yaml --account naiss2026-4-1026-gpu --set runtime.output_dir=runs/ca-adamw/replays/example
+```
+
 ## Reproduction
 
 From the repository root, use the project environment and a fresh sibling directory under `runs/ca-adamw`. The paper and the existing archived C4 study paths are inputs. The following commands pin the original GPU training source, create a new campaign, and render its study tables. The controller and reporting scripts come from this feature branch.

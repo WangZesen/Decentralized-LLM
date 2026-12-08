@@ -217,6 +217,7 @@ def submit(root: Path, stage: str, count: int, cap: int):
     pending = [row for row in rows if result(root, row) is None]
     if not pending:
         return
+    count = min(count, max(1, math.ceil(len(pending) / cap)))
     groups = [pending[i : i + count] for i in range(0, len(pending), count)]
     batch = manifests / f"{stage}-{time.time_ns()}.json"
     write(batch, groups)
@@ -309,7 +310,7 @@ def train_trial(root: Path, row: Row):
         raw = yaml.safe_load((archive(root, row["vocab"], row["topology"]) / "winner.yaml").read_text())
         raw["optimizer"].update(row["values"])
         raw["runtime"].update(output_dir=str(trial), seed=row["seed"])
-        raw["launcher"]["environment_script"] = str(Path(__file__).resolve().with_name("ca_adamw_job.sh"))
+        raw["launcher"]["environment_script"] = str(root.parents[2] / "scripts/environment.sh")
         cfg = Config.model_validate(raw)
         write(dest / "trial.json", row)
         factory = None
