@@ -11,6 +11,8 @@ from decentralized_llm.state import TorchState
 
 
 class PackedAdamW:
+    ca: CommunicationState | None = None
+
     def __init__(self, model: PackedLlama, config: Config):
         self.model = model
         self.layout = model.layout

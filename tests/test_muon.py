@@ -71,7 +71,8 @@ def reference_optimizers(model: Llama, config: Config) -> tuple[torch.optim.Muon
 
 def test_configuration_and_legacy_identities(tiny_config: Config, cache: TokenCache, tmp_path: Path) -> None:
     assert tiny_config.optimizer.muon_lr_ratio == 1.0
-    legacy = tiny_config.optimizer.model_dump(exclude={"name", "muon_lr_ratio", "muon_momentum"})
+    # The historical schema is fixed even as additional optimizer variants gain options.
+    legacy = tiny_config.optimizer.model_dump(include={"lr", "beta1", "beta2", "eps", "weight_decay", "grad_clip"})
     assert tiny_config.optimizer.recipe() == legacy
     identity = recipe_identity(tiny_config, cache)
     numeric = numeric_recipe(tiny_config)
@@ -79,6 +80,7 @@ def test_configuration_and_legacy_identities(tiny_config: Config, cache: TokenCa
     # Inactive settings must not invalidate an AdamW run or tuning candidate.
     tiny_config.optimizer.muon_lr_ratio = 4.0
     tiny_config.optimizer.muon_momentum = 0.8
+    tiny_config.optimizer.ca_beta3 = 0.875
     assert recipe_identity(tiny_config, cache) == identity
     assert numeric_recipe(tiny_config) == numeric
     assert qualification_key(tiny_config) == key
