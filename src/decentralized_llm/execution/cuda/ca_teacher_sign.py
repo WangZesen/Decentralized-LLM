@@ -4,6 +4,7 @@
 import triton
 import triton.language as tl
 
+from .ca_sign_accuracy import accuracy_gate, summarize
 from .kernels import jit
 
 
@@ -27,6 +28,8 @@ def _sign_update(
     SV,
     STATS,
     ENERGY,
+    RAW,
+    SEED,
     STRIDE: tl.constexpr,
     N: tl.constexpr,
     W: tl.constexpr,
@@ -38,7 +41,9 @@ def _sign_update(
     WARMUP: tl.constexpr,
     ENABLED: tl.constexpr,
     NORM: tl.constexpr,
-    APPLY_NORM: tl.constexpr,
+    SECOND: tl.constexpr,
+    SOURCE: tl.constexpr,
+    PROB: tl.constexpr,
     GROUPS: tl.constexpr,
     WARM_END: tl.constexpr,
     LATE: tl.constexpr,
@@ -61,7 +66,7 @@ def _sign_update(
         dst = STATS + (phase * GROUPS + group) * 4
         m = tl.load(M + addr, mask, 0.0)
         v = tl.load(V + addr, mask, 0.0)
-        if not APPLY_NORM:
+        if not SECOND:
             g = tl.load(G + addr, mask, 0.0) * tl.load(SCALE + w, w < N, 0.0)[:, None]
             if B1 > 0.5:
                 m = tl.fma(g - m, 1.0 - B1, m)
@@ -72,14 +77,37 @@ def _sign_update(
             tl.store(V + addr, v, mask)
         denom = tl.sqrt(v) / tl.load(COEF + 2) + EPS
         d = (tl.load(COEF + 3) * m) / denom
-        if not APPLY_NORM:
+        target = tl.full((TILE,), 0., tl.float32)
+        if not SECOND or SOURCE != "":
             h = tl.load(H + k, i < size, 0.0)
             tm = tl.load(TM + k, i < size, 0.0)
-            tm = tl.fma(h - tm, 1.0 - B1, tm)
-            sv = tl.load(SV + k, i < size, 0.0) * B2 + (h * h) * (1.0 - B2)
-            tl.store(TM + k, tm, i < size)
-            tl.store(SV + k, sv, i < size)
+            sv = tl.load(SV + k, i < size, 0.0)
+            if not SECOND:
+                tm = tl.fma(h - tm, 1.0 - B1, tm)
+                sv = sv * B2 + (h * h) * (1.0 - B2)
+                tl.store(TM + k, tm, i < size)
+                tl.store(SV + k, sv, i < size)
             target = (tl.load(COEF + 3) * tm) / (tl.sqrt(sv) / tl.load(COEF + 2) + EPS)
+        if SOURCE != "":
+            keep = accuracy_gate(
+                d,
+                target,
+                k,
+                w,
+                i < size,
+                mask,
+                step,
+                tl.load(SEED),
+                ENERGY + group * 4,
+                RAW + group * 16,
+                count,
+                SOURCE,
+                PROB,
+                SOURCE == "matched_vote" and not SECOND,
+                N,
+            )
+            a = tl.where(active & ~keep, 0.0, 1.0)
+        elif not SECOND:
             agree = ((d > 0) & (target[None, :] > 0)) | ((d < 0) & (target[None, :] < 0))
             a = tl.where(active & ~agree, MISMATCH, 1.0)
             if count:
@@ -96,8 +124,8 @@ def _sign_update(
             base = tl.load(energy, w < N, 0.0)
             kept = tl.load(energy + 1, w < N, 0.0)
             a = tl.where(base > 0, tl.sqrt(kept / tl.where(base > 0, base, 1.0)), 1.0).to(tl.float32)[:, None]
-        if not NORM or APPLY_NORM:
-            if count:
+        if (not NORM and SOURCE != "matched_vote") or SECOND:
+            if count and SOURCE == "":
                 removed = tl.maximum(0.0, tl.abs(d) - tl.abs(a * d))
                 tl.atomic_add(dst + 3, tl.sum(tl.sum(tl.where(mask, removed, 0.0), 0), 0).to(tl.float64))
             mixed = tl.load(MIX + addr, mask, 0.0)
@@ -110,12 +138,18 @@ def sign_step(opt, teacher):
     state = opt.ca.oracle
     cfg = opt.config.optimizer
     norm = state.mode == "teacher_sign_norm"
-    energy = opt.sign_energy if norm else state.sign_stats
+    accuracy = state.accuracy_stats is not None
+    source = cfg.ca_sign_source if accuracy else ""
+    energy = opt.sign_energy if norm else opt.accuracy_calibration if accuracy else state.sign_stats
+    if accuracy:
+        opt.accuracy_raw.zero_()
+        if source == "matched_vote":
+            energy.zero_()
     if norm:
         energy.zero_()
-    tile = 128
+    tile = 256 if accuracy else 128
     launch = _sign_update[(len(opt.descriptors), triton.cdiv(opt.block, tile))]
-    for apply_norm in (False, True) if norm else (False,):
+    for second in (False, True) if norm or source == "matched_vote" else (False,):
         launch(
             opt.arena,
             opt.gradients,
@@ -133,8 +167,10 @@ def sign_step(opt, teacher):
             teacher,
             state.teacher_m,
             state.shared_v,
-            state.sign_stats,
+            state.accuracy_stats if accuracy else state.sign_stats,
             energy,
+            opt.accuracy_raw if accuracy else energy,
+            opt.accuracy_seed if accuracy else energy,
             opt.stride,
             opt.workers,
             triton.next_power_of_2(opt.workers),
@@ -146,9 +182,13 @@ def sign_step(opt, teacher):
             cfg.ca_warmup_steps,
             cfg.ca_gamma > 0,
             norm,
-            apply_norm,
+            second,
+            source,
+            cfg.ca_sign_accuracy,
             len(state.layers),
             state.warm_end,
             state.late_start,
             enable_fp_fusion=False,
         )
+    if accuracy:
+        summarize(opt)

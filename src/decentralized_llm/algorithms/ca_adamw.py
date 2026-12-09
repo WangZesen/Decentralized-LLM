@@ -68,7 +68,10 @@ class CommunicationState:
         }
 
     def state_dict(self) -> TorchState:
-        return {"settings": self.cfg.recipe(), "topology": self.topology, **self.tensors()}
+        state = {"settings": self.cfg.recipe(), "topology": self.topology, **self.tensors()}
+        if self.oracle is not None and self.oracle.accuracy_stats is not None:
+            state["sign_rng_seed"] = self.oracle.seed
+        return state
 
     @staticmethod
     def restore(current: CommunicationState | None, saved: TorchState | None) -> None:
@@ -78,6 +81,9 @@ class CommunicationState:
             raise ValueError("incompatible CA optimizer checkpoint")
         if current.cfg.recipe() != saved.get("settings"):
             raise ValueError("incompatible CA optimizer settings")
+        if current.oracle is not None and current.oracle.accuracy_stats is not None:
+            if saved.get("sign_rng_seed") != current.oracle.seed:
+                raise ValueError("incompatible sign oracle random seed")
         tensors = current.tensors()
         for name, tensor in tensors.items():
             value = saved.get(name)

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from decentralized_llm.algorithms import sign_accuracy
 from decentralized_llm.algorithms.schedules import warmup_updates
 from decentralized_llm.config import Config
 from decentralized_llm.models.packed import ParameterLayout
@@ -64,6 +65,12 @@ class OracleState:
             if self.mode in ("teacher_sign", "teacher_sign_norm")
             else None
         )
+        self.seed = config.runtime.seed
+        self.accuracy_stats = (
+            arena.new_zeros((3, len(self.layers) + 1, len(sign_accuracy.METRICS)), dtype=torch.float64)
+            if self.mode == "sign_accuracy"
+            else None
+        )
         self.shrinkage = (
             arena.new_zeros((3, len(self.layers), len(SHRINK_METRICS)), dtype=torch.float64)
             if config.optimizer.ca_oracle_floor != "one"
@@ -83,6 +90,8 @@ class OracleState:
             out["oracle_diagnostics"] = self.diagnostics
         if self.sign_stats is not None:
             out["oracle_sign_stats"] = self.sign_stats
+        if self.accuracy_stats is not None:
+            out["oracle_accuracy_stats"] = self.accuracy_stats
         if self.shrinkage is not None:
             out["oracle_shrinkage"] = self.shrinkage
         return out
@@ -150,6 +159,25 @@ class OracleState:
                 )
             if lr > 0:
                 ca.u.lerp_(z.square(), 1 - cfg.ca_beta3)
+        elif self.accuracy_stats is not None:
+            assert target is not None
+            if active:
+                z = d.clone()
+                totals = []
+                for group in range(len(self.layers)):
+                    coords = torch.cat(
+                        [
+                            torch.arange(e.start, e.start + e.numel, device=d.device)
+                            for e, j in zip(self.layout, self.layer_index, strict=True)
+                            if j == group
+                        ]
+                    )
+                    z[:, coords], obs = sign_accuracy.gate(
+                        d[:, coords], target[coords], coords, self.seed, step, cfg.ca_sign_source, cfg.ca_sign_accuracy
+                    )
+                    totals.append(obs)
+                if lr > 0:
+                    self.accuracy_stats[phase].add_(sign_accuracy.step_summary(torch.stack(totals)))
         elif self.sign_stats is not None:
             assert target is not None
             if active:

@@ -113,17 +113,20 @@ class OptimizerConfig(StrictModel):
         "projection",
         "teacher_sign",
         "teacher_sign_norm",
+        "sign_accuracy",
         "sync",
     ] = "none"
 
     ca_oracle_floor: Literal["one", "reciprocal", "zero"] = "one"
 
     ca_sign_mismatch: float = Field(default=1.0, ge=0, le=1, allow_inf_nan=False)
+    ca_sign_source: Literal["shared", "independent", "vote", "matched_vote", "identity"] = "shared"
+    ca_sign_accuracy: float = Field(default=1.0, ge=0, le=1, allow_inf_nan=False)
     ca_projection_unit_cap: bool = False
 
     @property
     def uses_teacher(self) -> bool:
-        return self.ca_oracle in ("projection", "teacher_sign", "teacher_sign_norm")
+        return self.ca_oracle in ("projection", "teacher_sign", "teacher_sign_norm", "sign_accuracy")
 
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
@@ -134,6 +137,8 @@ class OptimizerConfig(StrictModel):
             exclude.update({"muon_lr_ratio", "muon_momentum"})
         if self.ca_oracle not in ("teacher_sign", "teacher_sign_norm"):
             exclude.add("ca_sign_mismatch")
+        if self.ca_oracle != "sign_accuracy":
+            exclude.update(("ca_sign_source", "ca_sign_accuracy"))
         if not self.ca_projection_unit_cap:
             exclude.add("ca_projection_unit_cap")
         if self.ca_oracle_floor == "one":
@@ -372,6 +377,15 @@ class Config(StrictModel):
             "teacher_sign_norm",
         ):
             raise ValueError("ca_sign_mismatch requires a sign oracle")
+        if self.optimizer.ca_oracle != "sign_accuracy" and (
+            self.optimizer.ca_sign_source != "shared" or self.optimizer.ca_sign_accuracy != 1
+        ):
+            raise ValueError("sign source and accuracy require the sign_accuracy oracle")
+        if (
+            self.optimizer.ca_sign_source in ("vote", "matched_vote", "identity")
+            and self.optimizer.ca_sign_accuracy != 1
+        ):
+            raise ValueError("a fixed accuracy applies only to shared and independent corruption")
         if self.optimizer.ca_projection_unit_cap and self.optimizer.ca_oracle != "projection":
             raise ValueError("ca_projection_unit_cap requires the projection oracle")
         if self.optimizer.ca_oracle_floor != "one" and self.optimizer.ca_oracle not in ("projection", "worker"):

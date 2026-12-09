@@ -296,6 +296,12 @@ class ArenaAdamW:
             self.layer_energies = self.arena.new_zeros((self.workers, len(desc), 2))
             self.layer_scales = self.arena.new_ones((self.workers, len(groups)))
         if self.ca is not None and self.ca.oracle is not None:
+            if self.ca.oracle.accuracy_stats is not None:
+                from decentralized_llm.algorithms.sign_accuracy import RAW
+
+                self.accuracy_seed = self.arena.new_tensor(config.runtime.seed, dtype=torch.int64)
+                self.accuracy_raw = self.arena.new_zeros((len(self.ca.oracle.layers), len(RAW)), dtype=torch.float64)
+                self.accuracy_calibration = self.arena.new_zeros((len(self.ca.oracle.layers), 4), dtype=torch.float64)
             if config.optimizer.ca_oracle == "teacher_sign_norm":
                 self.sign_energy = self.arena.new_zeros(
                     (len(self.ca.oracle.layers), self.workers, 2), dtype=torch.float64

@@ -189,7 +189,7 @@ def oracle_step(opt, teacher):
     ca = opt.ca
     state = ca.oracle
     cfg = ca.cfg
-    if state.sign_stats is not None:
+    if state.sign_stats is not None or state.accuracy_stats is not None:
         from .ca_teacher_sign import sign_step
 
         sign_step(opt, teacher)

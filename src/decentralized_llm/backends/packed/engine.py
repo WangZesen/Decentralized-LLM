@@ -149,6 +149,21 @@ class PackedBackend:
                     sums=oracle.sign_stats.cpu().tolist(),
                 ),
             )
+        if stop == total and cfg.optimizer.ca_oracle == "sign_accuracy":
+            from decentralized_llm.algorithms.ca_oracles import PHASES
+            from decentralized_llm.algorithms.sign_accuracy import METRICS as ACCURACY_METRICS
+
+            oracle = self.optimizer.ca.oracle
+            atomic_json(
+                cfg.runtime.output_dir / "accuracy-diagnostics.json",
+                dict(
+                    layers=[*oracle.layers, "all"],
+                    phases=PHASES,
+                    metrics=ACCURACY_METRICS,
+                    steps=step + 1,
+                    sums=oracle.accuracy_stats.cpu().tolist(),
+                ),
+            )
         if stop == total and cfg.optimizer.ca_oracle_floor != "one":
             from decentralized_llm.algorithms.ca_oracles import PHASES, SHRINK_METRICS
 

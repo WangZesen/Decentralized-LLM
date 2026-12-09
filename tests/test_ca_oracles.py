@@ -57,6 +57,18 @@ def test_projection_against_box_faces(policy: str):
     "mode,floor,strength",
     [(m, "one", 1.0) for m in MODES]
     + [(mode, "one", value) for mode in ("teacher_sign", "teacher_sign_norm") for value in (0.0, 0.25, 1.0)]
+    + [
+        (f"accuracy_{s}", "one", p)
+        for s, p in (
+            ("shared", 0.0),
+            ("shared", 0.5),
+            ("shared", 1.0),
+            ("independent", 0.75),
+            ("vote", 1.0),
+            ("matched_vote", 1.0),
+            ("identity", 1.0),
+        )
+    ]
     + [("projection_unit", "zero", 0.5)]
     + list(itertools.product(("worker", "projection"), ("zero", "reciprocal"), (0.0, 0.5, 1.0))),
 )
@@ -68,10 +80,15 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
     if unit:
         mode = "projection"
     sign = mode in ("teacher_sign", "teacher_sign_norm")
-    raw = recipe(tiny_config, mode).model_dump()
+    accuracy = mode.startswith("accuracy_")
+    raw = recipe(tiny_config, "sign_accuracy" if accuracy else mode).model_dump()
+    if accuracy:
+        raw["optimizer"].update(ca_sign_source=mode.removeprefix("accuracy_"), ca_sign_accuracy=strength)
     if sign:
         raw["optimizer"]["ca_sign_mismatch"] = strength
-    raw["optimizer"].update(ca_oracle_floor=floor, ca_gamma=0.5 if sign else strength, ca_projection_unit_cap=unit)
+    raw["optimizer"].update(
+        ca_oracle_floor=floor, ca_gamma=0.5 if sign or accuracy else strength, ca_projection_unit_cap=unit
+    )
     cfg = Config.model_validate(raw)
     c = cfg.optimizer
     model = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg)).to(device)
@@ -91,6 +108,7 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
     generator = torch.Generator().manual_seed(8873)
     totals = torch.zeros(7, dtype=torch.float64)
     sign_sums = torch.zeros(4, dtype=torch.float64)
+    geometry = torch.zeros(20, dtype=torch.float64)
     prev = 0.0
     for t, lr in enumerate([0.01, 0.01, 0.015, 0.0, 0.012, 0.01, 0.016]):
         if t == 5:
@@ -104,6 +122,8 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
             model.parameter_view(g, e).copy_(grad)
         g *= (0.5 / (g.norm(dim=1, keepdim=True) + 1e-6)).clamp(max=1)
         teacher = torch.randn(x.shape[1], generator=generator).double() * 0.005
+        if accuracy:
+            teacher[::13] = 0
         shared = teacher if cfg.optimizer.uses_teacher else g.mean(0)
         if mode == "sync":
             g = g.mean(0).expand_as(g)
@@ -125,6 +145,22 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
             z = project(d, tm / b1 / ds, high, low)[0]
         elif not active or mode == "sync":
             z = d
+        elif accuracy:
+            from decentralized_llm.algorithms.ca_adamw import layer_name
+            from decentralized_llm.algorithms.sign_accuracy import gate, step_summary
+
+            z = d.clone()
+            raw_geometry = []
+            for group in dict.fromkeys(layer_name(e.name) for e in model.layout):
+                idx = torch.cat(
+                    [torch.arange(e.start, e.start + e.numel) for e in model.layout if layer_name(e.name) == group]
+                )
+                z[:, idx], stats = gate(
+                    d[:, idx], (tm / b1 / ds)[idx], idx, cfg.runtime.seed, t, c.ca_sign_source, strength
+                )
+                raw_geometry.append(stats)
+            if lr > 0:
+                geometry += step_summary(torch.stack(raw_geometry))[-1]
         elif sign:
             aligned = (torch.sign(d) == torch.sign(tm)) & (tm != 0)
             z = torch.where(aligned, d, d * strength)
@@ -189,6 +225,9 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
             idx = slice(e.start, e.start + e.numel)
             torch.testing.assert_close(model.parameter_storage[:, idx].cpu().double(), x[:, idx], atol=5e-6, rtol=1e-4)
             torch.testing.assert_close(opt.ca.oracle.shared_v[idx].cpu().double(), s[idx], atol=1e-9, rtol=1e-4)
+        if accuracy:
+            assert opt.ca.oracle.accuracy_stats is not None
+            torch.testing.assert_close(opt.ca.oracle.accuracy_stats.cpu()[:, -1].sum(0), geometry, atol=1e-4, rtol=2e-5)
         if sign:
             assert opt.ca.oracle.sign_stats is not None
             torch.testing.assert_close(opt.ca.oracle.sign_stats.cpu().sum((0, 1)), sign_sums, atol=1e-4, rtol=2e-5)
@@ -272,7 +311,7 @@ def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_
 @pytest.mark.parametrize(
     "mode,floor",
     [("projection", f) for f in ("one", "reciprocal", "zero")]
-    + [(m, "one") for m in ("teacher_sign", "teacher_sign_norm")],
+    + [(m, "one") for m in ("teacher_sign", "teacher_sign_norm", "sign_accuracy")],
 )
 def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config, mode: str, floor: str):
     from decentralized_llm.data.sampling import BatchSpec
@@ -285,6 +324,8 @@ def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: C
         pytest.skip("CUDA required")
     cfg = recipe(tiny_config, mode)
     raw = cfg.model_dump()
+    if mode == "sign_accuracy":
+        raw["optimizer"]["ca_sign_source"] = "matched_vote"
     if mode.startswith("teacher_sign"):
         raw["optimizer"]["ca_sign_mismatch"] = 0.25
     raw["optimizer"]["ca_oracle_floor"] = floor
@@ -386,3 +427,29 @@ def test_identity_sign_replays_ordinary_awc_exactly(tiny_config: Config, topolog
             sl = slice(e.start, e.start + e.numel)
             for attr in ("arena", "first_moment_storage", "second_moment_storage"):
                 torch.testing.assert_close(getattr(opts[0], attr)[:, sl], getattr(opts[1], attr)[:, sl], atol=0, rtol=0)
+
+
+def test_shared_and_independent_accuracy_controls():
+    from decentralized_llm.algorithms.sign_accuracy import gate, uniform
+
+    idx = torch.arange(16_384)
+    d = torch.ones((8, len(idx)))
+    d[4:] = -1
+    h = torch.where(idx % 2 == 0, 1.0, -1.0)
+    z, obs = gate(d, h, idx, 53, 12, "shared", 0.5)
+    assert (z.abs().sum(0) == 4).all()
+    assert obs[11] == obs[12]
+    zi, oi = gate(d, h, idx, 53, 12, "independent", 0.5)
+    assert oi[11] > oi[12] and (zi.abs().sum(0) != 4).any()
+    assert abs(float(obs[2] / len(idx)) - 0.5) < 0.02 and abs(float(oi[2] / len(idx)) - 0.5) < 0.02
+    assert (gate(d, h, idx, 53, 12, "shared", 0.0)[0] + gate(d, h, idx, 53, 12, "shared", 1.0)[0] == d).all()
+    vote, _ = gate(d, h, idx, 53, 12, "vote", 1.0)
+    assert torch.equal(vote, gate(d, -h, idx, 53, 12, "vote", 1.0)[0])
+    zeros = torch.zeros_like(h)
+    assert torch.equal(vote, gate(d, zeros, idx, 53, 12, "matched_vote", 1.0)[0])
+    assert not gate(d, zeros, idx, 53, 12, "shared", 0.5)[0].any()
+    for j in (0, 1, 2001):
+        x = (j ^ ((53 + 12 * 0x9E3779B9) ^ (2 * 0x85EBCA6B))) % 2**32
+        for shift, multiply in ((16, 0x7FEB352D), (15, 0x846CA68B)):
+            x = ((x ^ (x >> shift)) * multiply) % 2**32
+        assert uniform(53, 12, idx[j], 2).item() == ((x ^ (x >> 16)) >> 8) / 2**24
