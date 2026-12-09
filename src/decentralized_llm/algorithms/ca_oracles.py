@@ -1,0 +1,122 @@
+"""Full-coordinate, closed-loop research controls for communication-aware AdamW."""
+
+import math
+from typing import TYPE_CHECKING
+
+import torch
+
+from decentralized_llm.algorithms.schedules import warmup_updates
+from decentralized_llm.config import Config
+from decentralized_llm.models.packed import ParameterLayout
+
+if TYPE_CHECKING:
+    from decentralized_llm.algorithms.ca_adamw import CommunicationState
+
+METRICS = ("ca_error_sq", "projection_error_sq", "target_sq", "outside", "coordinates", "worker_disagreement_sq")
+PHASES = ("lr_warmup", "middle_decay", "final_tenth")
+
+
+def project(direction: torch.Tensor, target: torch.Tensor, cap: float):
+    """Minimum-variance worker directions at the nearest reachable mean."""
+    lower = torch.minimum(direction, cap * direction)
+    upper = torch.maximum(direction, cap * direction)
+    left, right = lower.amin(0), upper.amax(0)
+    low_mean, high_mean = lower.mean(0), upper.mean(0)
+    nearest = target.clamp(low_mean, high_mean)
+    # The KKT solution is clip(c, lower_i, upper_i) with a common water level.
+    for _ in range(32):
+        level = (left + right) * 0.5
+        increase = level.clamp(lower, upper).mean(0) < nearest
+        left, right = torch.where(increase, level, left), torch.where(increase, right, level)
+    interior = ((left + right) * 0.5).clamp(lower, upper)
+    applied = torch.where(target <= low_mean, lower, torch.where(target >= high_mean, upper, interior))
+    return applied, (target < low_mean) | (target > high_mean)
+
+
+class OracleState:
+    def __init__(self, arena: torch.Tensor, config: Config, layout: tuple[ParameterLayout, ...]):
+        from decentralized_llm.algorithms.ca_adamw import layer_name
+
+        self.mode = config.optimizer.ca_oracle
+        self.layout = layout
+        self.layers = list(dict.fromkeys(layer_name(e.name) for e in layout))
+        self.layer_index = [self.layers.index(layer_name(e.name)) for e in layout]
+        self.shared_v = torch.zeros_like(arena[0])
+        self.teacher_m = torch.zeros_like(arena[0]) if self.mode == "projection" else None
+        self.diagnostics = (
+            arena.new_zeros((3, len(self.layers), len(METRICS)), dtype=torch.float64)
+            if self.mode == "projection"
+            else None
+        )
+        self.warm_end = warmup_updates(config)
+        updates = math.floor(
+            config.model.parameter_count * config.training.tokens_per_parameters / config.training.batch_tokens + 0.5
+        )
+        self.late_start = math.floor(0.9 * updates)
+
+    def tensors(self):
+        out = {"oracle_shared_v": self.shared_v}
+        if self.teacher_m is not None and self.diagnostics is not None:
+            out.update(oracle_teacher_m=self.teacher_m, oracle_diagnostics=self.diagnostics)
+        return out
+
+    @torch.no_grad()
+    def step(self, ca: CommunicationState, x, mixed, g, m, v, lr: float, step: int, teacher):
+        cfg = ca.cfg
+        active = step >= cfg.ca_warmup_steps and float(ca.previous_lr) > 0
+        if self.mode == "projection" and (teacher is None or not torch.isfinite(teacher).all()):
+            raise ValueError("projection requires a finite common-weight gradient")
+        old_scale = None
+        if self.mode == "pooled_lag" and active:
+            bias = 1 - cfg.beta2**step
+            old_scale = ((v.mean(0) / bias).sqrt() + cfg.eps) / ((self.shared_v / bias).sqrt() + cfg.eps)
+        gbar = g.mean(0)
+        if self.mode == "sync":
+            g = gbar.expand_as(g)
+        m.lerp_(g, 1 - cfg.beta1)
+        v.mul_(cfg.beta2).addcmul_(g, g, value=1 - cfg.beta2)
+        b1, b2 = 1 - cfg.beta1 ** (step + 1), 1 - cfg.beta2 ** (step + 1)
+        denom = (v / b2).sqrt() + cfg.eps
+        d = (m / b1) / denom
+        source = teacher if self.mode == "projection" else gbar
+        self.shared_v.mul_(cfg.beta2).addcmul_(source, source, value=1 - cfg.beta2)
+        shared = (self.shared_v / b2).sqrt() + cfg.eps
+        z = d
+        if self.mode == "projection":
+            assert self.teacher_m is not None and self.diagnostics is not None
+            self.teacher_m.lerp_(teacher, 1 - cfg.beta1)
+            target = self.teacher_m / b1 / shared
+            estimate = ca.observe(x, mixed, step) * d
+            z, outside = project(d, target, len(x) ** (cfg.ca_gamma / 2) if active else 1.0)
+            phase = 0 if step < self.warm_end else 2 if step >= self.late_start else 1
+            by_coordinate = [
+                (estimate.mean(0) - target).square(),
+                (z.mean(0) - target).square(),
+                target.square(),
+                outside,
+                torch.ones_like(target),
+                (x - x.mean(0)).square().mean(0),
+            ]
+            for entry, group in zip(self.layout, self.layer_index, strict=True):
+                sl = slice(entry.start, entry.start + entry.numel)
+                self.diagnostics[phase, group].add_(
+                    torch.stack([a[sl].sum(dtype=torch.float64) for a in by_coordinate])
+                )
+            if lr > 0:
+                ca.u.lerp_(z.square(), 1 - cfg.ca_beta3)
+        elif active and self.mode != "sync":
+            ratio = (
+                old_scale
+                if old_scale is not None
+                else ((v.mean(0) / b2).sqrt() + cfg.eps) / shared
+                if self.mode == "pooled"
+                else denom / shared
+            )
+            if self.mode != "unrestricted":
+                ratio = ratio.clamp(1, math.sqrt(len(x)))
+            z = d * ratio.pow(cfg.ca_gamma)
+        for e in self.layout:
+            sl = slice(e.start, e.start + e.numel)
+            decay = 1 - lr * cfg.weight_decay if len(e.shape) >= 2 else 1
+            x[:, sl].copy_(mixed[:, sl] * decay - lr * z[:, sl])
+        ca.previous_lr.fill_(lr)

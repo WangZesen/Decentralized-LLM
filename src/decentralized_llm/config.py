@@ -104,6 +104,8 @@ class OptimizerConfig(StrictModel):
     ca_eps: float = Field(default=1e-12, gt=0, allow_inf_nan=False)
     ca_granularity: Literal["coordinate", "layer"] = "coordinate"
 
+    ca_oracle: Literal["none", "pooled_lag", "pooled", "worker", "unrestricted", "projection", "sync"] = "none"
+
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
@@ -111,6 +113,8 @@ class OptimizerConfig(StrictModel):
             exclude.update(name for name in type(self).model_fields if name.startswith("ca_"))
         else:
             exclude.update({"muon_lr_ratio", "muon_momentum"})
+        if self.ca_oracle == "none":
+            exclude.add("ca_oracle")
         return self.model_dump(mode="json", exclude=exclude)
 
 
@@ -338,6 +342,10 @@ class Config(StrictModel):
             raise ValueError("local launch supports exactly one node")
         if self.runtime.training_backend == "packed" and self.runtime.compile_scope == "blocks":
             raise ValueError("packed execution supports compile_scope=model only")
+        if self.optimizer.ca_oracle != "none" and (
+            self.optimizer.name != "ca_adamw" or self.optimizer.ca_granularity != "coordinate"
+        ):
+            raise ValueError("packed research oracles require coordinate CA-AdamW")
         if self.optimizer.name == "ca_adamw" and (
             self.runtime.training_backend != "packed"
             or self.distributed.mode != "decentralized"

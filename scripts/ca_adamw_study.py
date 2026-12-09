@@ -157,8 +157,9 @@ def cell_rows(root: Path, stage: str, vocab: int, topo: str):
     return rows
 
 
-def prepare(root: Path, revision: str) -> None:
+def prepare(root: Path, revision: str, *, research_note: Path | None = None) -> None:
     """Pin one feature-branch tree for every batch and record the historical inputs."""
+    research_note = research_note or root.parent / "CA-AdamW_Research_Note.pdf"
     repo = root.parents[2]
     commit = subprocess.check_output(
         ["git", "-C", str(repo), "rev-parse", "--verify", revision + "^{commit}"], text=True
@@ -202,15 +203,15 @@ def prepare(root: Path, revision: str) -> None:
             source_commit=commit,
             account=ACCOUNT,
             baselines=sources,
-            research_note_sha256=hashlib.sha256((root.parent / "CA-AdamW_Research_Note.pdf").read_bytes()).hexdigest(),
+            research_note_sha256=hashlib.sha256(research_note.read_bytes()).hexdigest(),
         ),
     )
 
 
-def submit(root: Path, stage: str, count: int, cap: int):
+def submit(root: Path, stage: str, count: int, cap: int, *, build_rows=study_rows, prefix="ca", walltime="00:20:00"):
     manifests = root / "manifests"
     path = manifests / f"{stage}.json"
-    rows = study_rows(root, stage)
+    rows = build_rows(root, stage)
     if path.exists() and read(path) != rows:
         raise ValueError(f"{path} differs from regenerated study")
     write(path, rows)
@@ -232,9 +233,9 @@ def submit(root: Path, stage: str, count: int, cap: int):
         "--ntasks=1",
         "--gpus-per-node=nvidia_gh200_120gb:1",
         "--cpus-per-task=16",
-        "--time=00:20:00",
+        f"--time={walltime}",
         f"--array=0-{len(groups) - 1}%{cap}",
-        f"--job-name=ca-{stage}",
+        f"--job-name={prefix}-{stage}",
         f"--output={root}/slurm/{stage}-%A_%a.log",
         f"--chdir={repository}",
         str(script),
@@ -249,11 +250,11 @@ def submit(root: Path, stage: str, count: int, cap: int):
     print(stage, job, len(pending), "trials", len(groups), "array tasks", flush=True)
 
 
-def drive(root: Path, count: int, cap: int):
+def drive(root: Path, count: int, cap: int, *, stages=STAGES, build_rows=study_rows, prefix="ca", walltime="00:20:00"):
     """Advance only after authoritative trial outcomes or terminal Slurm states."""
     with (root / ".controller.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        for stage in STAGES:
+        for stage in stages:
             while True:
                 receipts = [read(p) for p in (root / "slurm").glob("*.json")]
                 jobs = [r["job"] for r in receipts if r["stage"] == stage]
@@ -285,7 +286,15 @@ def drive(root: Path, count: int, cap: int):
                         continue
                     if len(jobs) >= 3:
                         raise RuntimeError(f"unresolved trials in {stage} after three submissions")
-                submit(root, stage, 1 if stage == "shadow" else count, cap)
+                submit(
+                    root,
+                    stage,
+                    1 if stage == "shadow" else count,
+                    cap,
+                    build_rows=build_rows,
+                    prefix=prefix,
+                    walltime=walltime,
+                )
                 time.sleep(3)
             print("finished", stage, flush=True)
 

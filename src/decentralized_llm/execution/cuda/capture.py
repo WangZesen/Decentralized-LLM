@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 import torch
 
+from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
 from decentralized_llm.config import Config
 from decentralized_llm.data.sampling import NextBatch
 from decentralized_llm.execution.native import TrainingExecution
@@ -22,9 +23,11 @@ class CapturedUpdate:
         execution: TrainingExecution,
         config: Config,
         device: torch.device,
+        teacher: OracleTeacher | None = None,
     ):
         self.model, self.optimizer, self.execution = model, optimizer, execution
         self.config, self.device = config, device
+        self.teacher = teacher
         self.blocks = config.training.batch_tokens // config.model.context_length
         self.inputs = torch.zeros((self.blocks, config.model.context_length), dtype=torch.int64, device=device)
         self.targets = torch.zeros_like(self.inputs)
@@ -33,6 +36,8 @@ class CapturedUpdate:
 
     def _update(self) -> None:
         self.optimizer.zero_grad()
+        if self.teacher is not None:
+            self.teacher.begin()
         workers = self.model.num_models
         micro = self.config.process_micro_batch_size
         means = torch.zeros(workers, device=self.device)
@@ -46,7 +51,15 @@ class CapturedUpdate:
                 losses = self.execution(x, y) / denominator
             losses.sum().backward()
             means.add_(losses.detach())
-        self.optimizer.step(means)
+            if self.teacher is not None:
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    self.teacher.backward(x, y, denominator)
+        if self.teacher is None:
+            self.optimizer.step(means)
+        else:
+            target, valid = self.teacher.finish()
+            self.optimizer.finite.mul_(valid.to(torch.int32))
+            self.optimizer.step(means, target)
 
     def _persistent(self) -> dict[str, torch.Tensor]:
         optimizer = self.optimizer

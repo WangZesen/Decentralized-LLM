@@ -5,8 +5,10 @@ from functools import cache
 import numpy as np
 import torch
 
+from decentralized_llm.algorithms.ca_oracles import OracleState
 from decentralized_llm.algorithms.topology import peer_for
 from decentralized_llm.config import Config
+from decentralized_llm.models.packed import ParameterLayout
 from decentralized_llm.state import TorchState
 
 
@@ -48,7 +50,8 @@ def layer_name(parameter: str) -> str:
 
 
 class CommunicationState:
-    def __init__(self, arena: torch.Tensor, config: Config):
+    def __init__(self, arena: torch.Tensor, config: Config, layout: tuple[ParameterLayout, ...] = ()):
+        self.oracle = OracleState(arena, config, layout) if config.optimizer.ca_oracle != "none" else None
         self.q = torch.zeros_like(arena)
         self.u = torch.zeros_like(arena)
         self.previous_lr = arena.new_zeros((), dtype=torch.float64)
@@ -57,7 +60,12 @@ class CommunicationState:
         self.coefficient = calibration(arena.shape[0], self.topology, self.cfg.beta1)
 
     def tensors(self) -> dict[str, torch.Tensor]:
-        return {"q": self.q, "u": self.u, "previous_lr": self.previous_lr}
+        return {
+            "q": self.q,
+            "u": self.u,
+            "previous_lr": self.previous_lr,
+            **(self.oracle.tensors() if self.oracle else {}),
+        }
 
     def state_dict(self) -> TorchState:
         return {"settings": self.cfg.recipe(), "topology": self.topology, **self.tensors()}

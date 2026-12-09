@@ -260,7 +260,7 @@ class ArenaAdamW:
         self.arena = model.parameter_storage
         if not self.arena.is_cuda or self.arena.dtype != torch.float32:
             raise ValueError("GH200 AdamW requires FP32 CUDA arenas")
-        self.ca = CommunicationState(self.arena, config) if config.optimizer.name == "ca_adamw" else None
+        self.ca = CommunicationState(self.arena, config, model.layout) if config.optimizer.name == "ca_adamw" else None
         self.feedback_gamma = config.distributed.error_feedback_gamma
         self.previous_update = torch.zeros_like(self.arena) if self.feedback_gamma != 0 else None
         self.first_moment_storage = torch.zeros_like(self.arena)
@@ -295,6 +295,10 @@ class ArenaAdamW:
             self.layer_ids = torch.tensor(ids, device=self.arena.device)
             self.layer_energies = self.arena.new_zeros((self.workers, len(desc), 2))
             self.layer_scales = self.arena.new_ones((self.workers, len(groups)))
+        if self.ca is not None and self.ca.oracle is not None:
+            self.oracle_layer_ids = torch.tensor(
+                [self.ca.oracle.layer_index[row[0]] for row in desc], device=self.arena.device
+            )
         self.pointers = torch.empty(len(self.parameters), dtype=torch.int64, device=self.arena.device)
         self.parts = triton.cdiv(self.stride, self.block)
         self.partial = self.arena.new_empty((self.workers, self.parts))
@@ -377,7 +381,7 @@ class ArenaAdamW:
             self.arena, self.scratch, self.finite, self.arena.numel(), self.block
         )
 
-    def step(self, means):
+    def step(self, means, teacher=None):
         if torch.cuda.is_current_stream_capturing():
             self._capturing = True
         else:
@@ -412,6 +416,33 @@ class ArenaAdamW:
         decentralized = self.config.distributed if self.config.distributed.mode == "decentralized" else None
         if decentralized and decentralized.scheme == "awc":
             self.mix(commit=self.ca is None)
+        if self.ca is not None and self.ca.oracle is not None:
+            from .ca_oracles import oracle_step
+
+            if cfg.ca_oracle == "projection" and teacher is None:
+                raise ValueError("projection requires a common-weight gradient")
+            oracle_step(self, teacher)
+        else:
+            self._apply_adam(cfg)
+        if self.ca is not None:
+            self.ca.previous_lr.copy_(torch.where(self.finite != 0, self.lr, self.ca.previous_lr))
+        if decentralized and decentralized.scheme == "atc":
+            self.mix()
+        _commit_metrics[(1,)](
+            self.finite,
+            self.completed,
+            means,
+            self.losses,
+            self.loss_sum,
+            self.norms,
+            self.clip_counts,
+            self.workers,
+            maximum,
+            self.config.training.batch_tokens // self.workers,
+            triton.next_power_of_2(self.workers),
+        )
+
+    def _apply_adam(self, cfg):
         adam_args = (
             self.arena,
             self.gradients,
@@ -463,23 +494,6 @@ class ArenaAdamW:
                     raw, scaled = self.layer_energies[:, first:end].sum(dim=1).unbind(1)
                     self.layer_scales[:, index].copy_(torch.where(raw > 0, (scaled / raw).sqrt(), 1))
         launch(*adam_args, **ca_args, PREVIEW=False, enable_fp_fusion=False)
-        if self.ca is not None:
-            self.ca.previous_lr.copy_(torch.where(self.finite != 0, self.lr, self.ca.previous_lr))
-        if decentralized and decentralized.scheme == "atc":
-            self.mix()
-        _commit_metrics[(1,)](
-            self.finite,
-            self.completed,
-            means,
-            self.losses,
-            self.loss_sum,
-            self.norms,
-            self.clip_counts,
-            self.workers,
-            maximum,
-            self.config.training.batch_tokens // self.workers,
-            triton.next_power_of_2(self.workers),
-        )
 
     def inspect(self, expected_step=None):
         finite, completed = int(self.finite.item()), int(self.completed.item())

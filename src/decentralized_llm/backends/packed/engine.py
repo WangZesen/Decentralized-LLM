@@ -9,13 +9,14 @@ from decentralized_llm.algorithms.packed_adamw import PackedAdamW
 from decentralized_llm.algorithms.packed_muon import PackedMuonAdamW
 from decentralized_llm.algorithms.schedules import learning_rates, set_learning_rates
 from decentralized_llm.backends.api import Runtime
+from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
 from decentralized_llm.config import Config
 from decentralized_llm.data.sampling import NextBatch
 from decentralized_llm.execution.native import TrainingExecution, build_execution
 from decentralized_llm.models.initialization import initialize_model
 from decentralized_llm.models.llama import Llama
 from decentralized_llm.models.packed import PackedLlama
-from decentralized_llm.runtime import NonfiniteUpdateError
+from decentralized_llm.runtime import NonfiniteUpdateError, atomic_json
 
 
 class PackedBackend:
@@ -32,9 +33,12 @@ class PackedBackend:
         )
         self.execution: TrainingExecution
         self.capture: Any = None
+        self.teacher: OracleTeacher | None = None
 
     def prepare(self) -> None:
         self.execution = build_execution(self.model, self.config, self.device)
+        if self.config.optimizer.ca_oracle == "projection":
+            self.teacher = OracleTeacher(self.model, self.config, self.device)
         if (
             self.execution.policy["backend"] in ("gh200", "a100")
             and self.config.runtime.fused_optimizer
@@ -47,7 +51,9 @@ class PackedBackend:
             state = self.optimizer.state_dict()
             self.optimizer = ArenaAdamW(self.model, self.config)
             self.optimizer.load_state_dict(state)
-            self.capture = CapturedUpdate(self.model, self.optimizer, self.execution, self.config, self.device)
+            self.capture = CapturedUpdate(
+                self.model, self.optimizer, self.execution, self.config, self.device, self.teacher
+            )
             self.capture.prepare()
         self.execution.policy["update_capture"] = self.capture is not None
 
@@ -73,12 +79,12 @@ class PackedBackend:
             self.capture.execute(next_batch, preload, start, stop, rates["lr"])
             # Do not commit host progress or loader cursors for a rejected update.
             self.inspect(step + 1)
-            if not collect_metrics:
-                return {}
             norms, means = self.optimizer.norms, self.optimizer.losses
         else:
             set_learning_rates(self.optimizer.param_groups, rates)
             self.optimizer.zero_grad()
+            if self.teacher is not None:
+                self.teacher.begin()
             cursor = start
             loss_sum = torch.zeros(self.workers, device=self.device)
             denominator = (stop - start) * length / self.workers
@@ -87,9 +93,13 @@ class PackedBackend:
                 if spec.start != cursor or spec.stop > stop:
                     raise ValueError("loader/optimizer global cursor mismatch")
                 with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=cfg.runtime.amp):
-                    losses = self.execution(self.arrange(x), self.arrange(y))
+                    x, y = self.arrange(x), self.arrange(y)
+                    losses = self.execution(x, y)
                     loss = losses.sum() / denominator
                 loss.backward()
+                if self.teacher is not None:
+                    with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=cfg.runtime.amp):
+                        self.teacher.backward(x, y, denominator)
                 loss_sum += losses.detach()
                 cursor = spec.stop
                 preload()
@@ -97,16 +107,36 @@ class PackedBackend:
             if not torch.isfinite(loss_sum).all():
                 raise NonfiniteUpdateError("nonfinite packed loss")
             if cfg.optimizer.name == "ca_adamw":
-                self.optimizer.step_awc(cfg.distributed.topology, step)
+                target = None
+                if self.teacher is not None:
+                    target, valid = self.teacher.finish()
+                    if not valid:
+                        raise NonfiniteUpdateError("nonfinite common-weight gradient")
+                self.optimizer.step_awc(cfg.distributed.topology, step, target)
             else:
                 if cfg.distributed.mode == "decentralized" and cfg.distributed.scheme == "awc":
                     self.model.mix_(cfg.distributed.topology, step)
                 self.optimizer.step()
             if cfg.distributed.mode == "decentralized" and cfg.distributed.scheme == "atc":
                 self.model.mix_(cfg.distributed.topology, step)
-            if not collect_metrics:
-                return {}
             means = loss_sum / denominator
+        if stop == total and cfg.optimizer.ca_oracle == "projection":
+            from decentralized_llm.algorithms.ca_oracles import METRICS, PHASES
+
+            oracle = self.optimizer.ca.oracle
+            atomic_json(
+                cfg.runtime.output_dir / "oracle-diagnostics.json",
+                dict(
+                    steps=step + 1,
+                    layers=oracle.layers,
+                    phases=PHASES,
+                    metrics=METRICS,
+                    phase_ends=[oracle.warm_end, oracle.late_start, step + 1],
+                    sums=oracle.diagnostics.cpu().tolist(),
+                ),
+            )
+        if not collect_metrics:
+            return {}
         return {
             **rates,
             "gradient_norm": float(norms.mean()),

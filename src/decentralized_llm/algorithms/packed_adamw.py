@@ -18,7 +18,7 @@ class PackedAdamW:
         self.layout = model.layout
         self._parameters = tuple(model.parameters())
         self._arena = model.parameter_storage
-        self.ca = CommunicationState(self._arena, config) if config.optimizer.name == "ca_adamw" else None
+        self.ca = CommunicationState(self._arena, config, model.layout) if config.optimizer.name == "ca_adamw" else None
         self.feedback_gamma = config.distributed.error_feedback_gamma
         self.previous_update = torch.zeros_like(self._arena) if self.feedback_gamma != 0 else None
         self.scratch = torch.empty_like(self._arena) if self.previous_update is not None else None
@@ -100,11 +100,32 @@ class PackedAdamW:
         torch.autograd.graph.increment_version(self._parameters)
 
     @torch.no_grad()
-    def step_awc(self, topology: str, step: int) -> None:
+    def step_awc(self, topology: str, step: int, teacher: torch.Tensor | None = None) -> None:
         """Observe the unmixed parameters and use the exact direction, excluding decay."""
         ca = self.ca
         assert ca is not None
         mixed = self.model.mixed_parameters(topology, step)
+        if ca.oracle is not None:
+            gradients = torch.zeros_like(self._arena)
+            for entry, p in zip(self.layout, self._parameters, strict=True):
+                assert p.grad is not None
+                self.model.parameter_view(gradients, entry).copy_(p.grad)
+            ca.oracle.step(
+                ca,
+                self._arena,
+                mixed,
+                gradients,
+                self.first_moment_storage,
+                self.second_moment_storage,
+                self.param_groups[0]["lr"],
+                step,
+                teacher,
+            )
+            for optimizer, parameters in zip(self.optimizers, self.local_parameters, strict=True):
+                for parameter in parameters:
+                    optimizer.state[parameter]["step"].add_(1)
+            torch.autograd.graph.increment_version(self._parameters)
+            return
         multiplier = ca.observe(self._arena, mixed, step)
         self._arena.copy_(mixed)
         self.step()
