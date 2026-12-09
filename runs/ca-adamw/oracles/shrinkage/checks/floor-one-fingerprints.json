@@ -1,0 +1,10 @@
+{
+  "worker-complete-0.5": "9673a6cff31122edc900c6b74c3c134022aa41da5da87a119e8c5bd853615271",
+  "worker-complete-1.0": "a18ea84ff8de6a980eb90ee4e2afd14d5d6b8b5a0388ec6811b1b7ecbb151107",
+  "worker-one_peer_ring-0.5": "acbd025072d4f67263ef812740686e95092888737049aca0393a6bebb0dc23c2",
+  "worker-one_peer_ring-1.0": "c5f616233cc0e39baab17e46235f77eab13127e0439c10463abf3c73d926a6b1",
+  "projection-complete-0.5": "b654ecb1c7a2d41a84eb160ac3407167d7a3f841fa57c09f5097fc06ebfc8a9b",
+  "projection-complete-1.0": "60340774daae9b8e821086d3721a2ba984919a8bf9aff184260429f202d41557",
+  "projection-one_peer_ring-0.5": "f7da12d28dd356e7d2cb9feca77c668e60c6f70ded9131ba54da88599a354049",
+  "projection-one_peer_ring-1.0": "53fc6edc3d5e9c997e1297227d9a34ac79d602d0e9cef26a7d81feff171d34a1"
+}
