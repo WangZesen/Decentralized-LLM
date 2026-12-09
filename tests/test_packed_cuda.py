@@ -254,3 +254,30 @@ def test_production_compiled_packed_update(tiny_config: Config, preset: str) -> 
         assert torch.equal(actual, expected)
     result = evaluate(resumed.model, cache, cfg, resumed.device, full=True, backend=resumed)
     assert result["tokens"] == 38 and np.isfinite(result["loss"])
+
+
+def test_nonfinite_teacher_rejects_all_worker_updates(tiny_config: Config):
+    from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
+
+    raw = tiny_config.model_dump(mode="json")
+    raw["optimizer"].update(name="ca_adamw", ca_oracle="projection")
+    raw["runtime"]["training_backend"] = "packed"
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology="complete", gpus_per_node=2)
+    model = PackedLlama(tiny_config.model, 2, canonical=initialize_model(tiny_config)).cuda()
+    opt = ArenaAdamW(model, Config.model_validate(raw))
+    assert opt.ca is not None
+    state = {k: v.clone() for k, v in opt.ca.tensors().items()}
+    original = model.parameter_storage.clone()
+    for p in model.parameters():
+        p.grad = torch.ones_like(p)
+    means = torch.ones(2, device="cuda")
+    teacher = torch.ones_like(model.parameter_storage[0])
+    teacher[0] = float("nan")
+    opt.step(means, teacher)
+    with pytest.raises(NonfiniteUpdateError):
+        opt.inspect()
+    assert int(opt.completed) == 0
+    assert torch.equal(original, model.parameter_storage)
+    assert not opt.first_moment_storage.count_nonzero() and not opt.second_moment_storage.count_nonzero()
+    for k, v in opt.ca.tensors().items():
+        assert torch.equal(v, state[k])

@@ -381,7 +381,12 @@ class ArenaAdamW:
             self.arena, self.scratch, self.finite, self.arena.numel(), self.block
         )
 
-    def step(self, means, teacher=None):
+    def step(self, means, teacher=None, *, teacher_finite=None):
+        if self.config.optimizer.ca_oracle == "projection":
+            if teacher is None or teacher.shape != (self.stride,) or teacher.device != self.arena.device:
+                raise ValueError("projection requires a common-weight gradient matching the parameter arena")
+            valid = teacher.isfinite().all() if teacher_finite is None else teacher_finite
+            self.finite.mul_(valid.to(torch.int32))
         if torch.cuda.is_current_stream_capturing():
             self._capturing = True
         else:
@@ -419,8 +424,6 @@ class ArenaAdamW:
         if self.ca is not None and self.ca.oracle is not None:
             from .ca_oracles import oracle_step
 
-            if cfg.ca_oracle == "projection" and teacher is None:
-                raise ValueError("projection requires a common-weight gradient")
             oracle_step(self, teacher)
         else:
             self._apply_adam(cfg)

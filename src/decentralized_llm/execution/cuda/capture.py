@@ -58,8 +58,7 @@ class CapturedUpdate:
             self.optimizer.step(means)
         else:
             target, valid = self.teacher.finish()
-            self.optimizer.finite.mul_(valid.to(torch.int32))
-            self.optimizer.step(means, target)
+            self.optimizer.step(means, target, teacher_finite=valid)
 
     def _persistent(self) -> dict[str, torch.Tensor]:
         optimizer = self.optimizer
