@@ -1,0 +1,21 @@
+{
+  "checks/contract.json": "adcf9e4978540557795bba76d82720d7f1c2d7b89eb11792097db180dc20888a",
+  "checks/fieller/manifest.json": "f5a29cb11273a4cbb4050d558b8822a8950a3f438dab659bbe0c7f4a759d7459",
+  "checks/fieller-final/manifest.json": "900138a984aaabe44eda4f32a29f0f059f6a337ca013ea96af9c107f3fc2352f",
+  "checks/fieller.py": "7a7d4ce4b2f672e15e2c4afa2cdd0d6846c66d4c442e9fc97d5845d3c38497d6",
+  "checks/identity_replay.py": "8b2ae32832f5125537eee896fec33743cb8567aa298d6d24e2c101cb1e7261a1",
+  "checks/raw_endpoints.py": "6d8bee12c7ea896758482b4a67882e73c822324aee57905b4342b5dcc0837e25",
+  "checks/regression.json": "0d0b92475f49c033177b8e4b5b38eb6c56c87ab5550fa66051ef5b4e5e2354a5",
+  "data/fixed-curve.csv": "bf0f48278e76a1ddbad4233e1bb6c7fefe2bf64463d2c96796a0f7d7815d8d7b",
+  "data/identity-replay.csv": "4bd94c258b473b0d4e29a1fffc8a073915c376f6ba06cbb520e015d82e225e41",
+  "data/inputs.json": "bb6affa9817ed3573c77feac99c4d437f18f4435f010fef8a6ab8d5178f2f1d7",
+  "data/paired-effects.csv": "57a40f5e0905ca7d88cc000d2bd9772ca024eb26a49ebb4a6a9973d4f34e824d",
+  "data/paired-seeds.csv": "6e190237049273a3ef515a2fe0fb691772e5ee59bf06da6ad8f1b56dccfe39fb",
+  "data/retention.csv": "e2bf4cadf290775b71e431fb05f3a704ec79ab4e9eb26c9db5fcd0e0c3c2fdd9",
+  "data/selected-recipes.json": "e91bc72bcdd34d8fc0da541c24ef2af1795274b2d8627c176bbf7682f5f516e5",
+  "data/sign-diagnostics.csv": "a1e30ef70d5b5a68383e37b8d857ee2acd011d78ebe39e5a92e321f43e31ccb9",
+  "data/slurm-jobs.csv": "c58d79adea38ed6aaf5bace22cb9417f226116ec3300aed5213e25ddf0699e0a",
+  "data/trial-ledger.csv": "50c44e04e563191babe693b3a99030ef811cde1bf2b82cc3fdd662ca7b972aa4",
+  "data/validation-losses.csv": "a93ba1164f3289b94c0f461ee7568a2e6881d55002640af3dc9570471fe26c57",
+  "figures/fixed-curve.svg": "14eaf07148135eb6e7ca0ec8af3c63bc4df7109fab31a35c2514b46d1bf4a357"
+}
