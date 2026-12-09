@@ -50,4 +50,7 @@ The GPU training tree is pinned at `6b8e38f` on `feat/ca-adamw-oracles`. From th
 ```bash
 PYTHONPATH=src:scripts python scripts/ca_oracle_study.py prepare runs/ca-oracles/replica --revision 6b8e38f
 PYTHONPATH=src:scripts python scripts/ca_oracle_study.py drive runs/ca-oracles/replica --cap 80 --group 3
+PYTHONPATH=src:scripts python scripts/report_ca_oracles.py runs/ca-oracles/replica --out runs/ca-oracles/replica/report --slurm
 ```
+
+Use the follow-up branch for the controller and renderer. The renderer verifies every final validation record against the pinned source, cache and token budget. It regenerates the seed-level data, paired intervals, projection diagnostics and figures. The accounting check reads SLURM job records.
