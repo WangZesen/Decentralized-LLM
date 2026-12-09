@@ -1,0 +1,50 @@
+{
+  "claim_id": "CA_SIGN_ACCURACY",
+  "mathematics": {
+    "assertion_tested": "Check the 1,384 planned trial outcomes against the full validation records. Verify 20 primary contrasts and paired simultaneous intervals, 72 retained-gain comparisons, 96 simultaneous one-sided bounds and 12 supported grid thresholds.",
+    "coefficient_domain": "FP64 paired Student and Fieller calculations",
+    "conventions": "Gains are ordinary minus candidate loss on the same seeds. Accuracy thresholds use Bonferroni across 96 bounds.",
+    "inputs": [
+      "Eight accuracy levels, two vocabularies and two topologies, 16 or 32 matched seeds."
+    ],
+    "bounds": {
+      "planned_trials": 1384,
+      "primary_family": 20,
+      "threshold_family": 96
+    },
+    "non_claims": [
+      "Inference concerns these full-budget packed C4 cells and the specified sign corruption."
+    ]
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/sign-accuracy/checks/raw_endpoints.py",
+    "scripts/report_ca_accuracy.py",
+    "scripts/ca_accuracy_study.py",
+    "runs/ca-adamw/oracles/sign-accuracy/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/primary.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/curves.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/votes.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/threshold-bounds.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/thresholds.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/trial-ledger.csv"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "SciPy",
+      "version": "1.18.1"
+    },
+    {
+      "name": "NumPy",
+      "version": "2.5.3"
+    }
+  ],
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  }
+}
