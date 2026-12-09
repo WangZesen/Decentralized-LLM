@@ -175,6 +175,33 @@ def accounting(root: Path, out: Path, records: list[dict]):
     csv_file(out / "slurm-jobs.csv", jobs)
 
 
+def compare_to_baselines(root: Path, out: Path, losses: dict):
+    history = root.parents[1] / "ca-adamw/oracles/data"
+    endpoints = history / "paired-seeds.csv"
+    assert file_hash(endpoints) == read(history / "sha256.json")["data/paired-seeds.csv"]
+    with endpoints.open() as stream:
+        controls = {
+            (int(r["vocab"]), r["topology"], r["arm"], int(r["seed"])): float(r["loss"])
+            for r in csv.DictReader(stream)
+            if r["regimen"] == "tuned" and r["arm"] in ("sync", "estimated") and r["status"] == "complete"
+        }
+    rows = []
+    for (v, t), base, floor in itertools.product(CELLS, ("sync", "estimated"), FLOORS[1:]):
+        baseline = np.array([controls[v, t, base, s] for s in seeds(v, t)])
+        rows.append(
+            dict(
+                vocab=v,
+                topology=t,
+                comparator=base,
+                method="projection",
+                floor=floor,
+                regimen="tuned",
+                **effect(baseline, losses[v, t, "projection", floor, "tuned"], False),
+            )
+        )
+    csv_file(out / "baseline-context.csv", rows)
+
+
 def summarize(root: Path, out: Path, recipes: list[dict]):
     losses = {}
     diag = []
@@ -245,6 +272,7 @@ def summarize(root: Path, out: Path, recipes: list[dict]):
         ("shrinkage-diagnostics", diag),
     ]:
         csv_file(out / (name + ".csv"), rows)
+    compare_to_baselines(root, out, losses)
     return effects, diag
 
 
@@ -269,7 +297,8 @@ def figures(directory: Path, effects: list[dict], stats: list[dict]):
                 ]
                 y = np.arange(4) + offset
                 means = np.array([r["mean_gain"] for r in selections], dtype=float)
-                bounds = np.array([[r["lo"], r["hi"]] for r in selections], dtype=float)
+                lo, hi = ("simultaneous_lo", "simultaneous_hi") if regimen in ANCHORS else ("lo", "hi")
+                bounds = np.array([[r[lo], r[hi]] for r in selections], dtype=float)
                 ax.errorbar(
                     means,
                     y,
@@ -288,7 +317,8 @@ def figures(directory: Path, effects: list[dict], stats: list[dict]):
         )
         axes[0].invert_yaxis()
         axes[1].legend(frameon=False, loc="best")
-        fig.suptitle(title)
+        coverage = "simultaneous" if regimen in ANCHORS else "individual"
+        fig.suptitle(f"{title} · {coverage} 95% intervals")
         save_figure(fig, directory / f"{regimen}-effects.svg")
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), layout="constrained", sharey=True)
     for ax, v in zip(axes, (8192, 32000), strict=True):
@@ -340,7 +370,10 @@ def main():
     paths = sorted(
         p
         for p in args.out.rglob("*")
-        if p.is_file() and p.suffix in (".csv", ".json", ".svg") and p.name != "sha256.json"
+        if p.is_file()
+        and p.stat().st_size
+        and p.suffix in (".csv", ".json", ".py", ".svg", ".txt")
+        and p.name != "sha256.json"
     )
     write(data / "sha256.json", {str(p.relative_to(args.out)): file_hash(p) for p in paths})
 
