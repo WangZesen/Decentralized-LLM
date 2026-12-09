@@ -1,0 +1,21 @@
+{
+  "checks/contract.json": "fa1f624e16ff394d6f15ebfbf671edf638827c21cfdb5deda1cca1b54ffff39c",
+  "checks/floor-one-fingerprints.json": "48a2b2a439d8d1268ab773a475137a7d27505943afd78afe66b491d56f54b427",
+  "checks/floor_one.py": "7f8f501be20713462f7033475885e98ac41d5782c3413d62578d2cc6d060ec06",
+  "checks/paired_endpoints.py": "3f970505e6fe583094f236f25c9c1d22e3fd2f09eb71f438bd00bbf8f41663f5",
+  "checks/projection/manifest.json": "4eff8956eb6512586a8b46625b058a3aafd386da51c2be04d42482749082da49",
+  "checks/projection/stdout.txt": "fa146ac207450ac077803ce782ec5ae55977a967d84cb4e2bcc631234b3faf5f",
+  "data/baseline-context.csv": "e4c3348f1cffecc2515c9d9179d0e36bf1b18024f9e3b93242326404bb29e731",
+  "data/inputs.json": "daf7c8d0b40779fc5016d45febe2f86203f958913656a0d362b0c1f33ccd68cc",
+  "data/paired-effects.csv": "b51f1cb0de61f1665baa022b023519dc62945f5e338e34b5eab03e5435249b61",
+  "data/paired-seeds.csv": "0f46d7b612135b93f210cbc8b1324568461051eb2648db21a7a856d4e3fbc3ba",
+  "data/selected-recipes.json": "b9f56164025cb8a5d6d93cf8548bd53404b50df91b6cd5a6ac2b307dfb87de4b",
+  "data/shrinkage-diagnostics.csv": "50b0ba23fdf132503d5a8a3ddb04532c150463456966bf31ac390fdde346c11a",
+  "data/slurm-jobs.csv": "4a36aac5166b5f5b0bf182dbc1bd7a09bfea29df50b53bfd9156383803373cf2",
+  "data/trial-ledger.csv": "85c8a91c13f7bf43f20dcccc9918c61da483de0b7522cab57f603ae10d1b7cc7",
+  "data/validation-losses.csv": "3df52f47af8dff014de8fa462cf4b5965133c86c4a6bdedb3754599e51c25b3e",
+  "figures/original-effects.svg": "1c2b0434a645cbe2cafaef04e16598f25cb37e0642d2f8958da146e410ccfb43",
+  "figures/removed-magnitude.svg": "5589cdc4e2c3884611d46d8e9924b9de985c431a853e50f947428c640516c07d",
+  "figures/tuned-effects.svg": "839178f94566b7d09ee4b1e188ed851a75e580e8a0af7c8bbbe8c1c590234830",
+  "figures/wide-effects.svg": "6348d5c03bc4eef3424c904f5a4d26db701d471cd78e6a44e150256414872b1a"
+}
