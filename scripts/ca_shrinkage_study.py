@@ -62,7 +62,7 @@ def freeze(root: Path, revision: str):
                 dest.symlink_to(archived, target_is_directory=True)
 
 
-def with_floor(recipe: dict, method: str, floor: str):
+def with_floor(recipe: dict, method: str, floor: str) -> dict:
     values = dict(recipe, ca_oracle=method)
     if floor != "one":
         values["ca_oracle_floor"] = floor

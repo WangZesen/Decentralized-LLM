@@ -134,6 +134,16 @@ def _oracle_step(
             tl.atomic_add(dst + 3, tl.sum(((i < size) & outside).to(tl.int32), 0).to(tl.float64))
             tl.atomic_add(dst + 4, tl.sum((i < size).to(tl.int32), 0).to(tl.float64))
             tl.atomic_add(dst + 5, tl.sum(tl.where(i < size, dis, 0.0), 0).to(tl.float64))
+            if FLOOR != "one":
+                if active & (lr > 0.0):
+                    dst_shrink = SHRINK + (phase * GROUPS + tl.load(IDS + block)) * 7
+                    lo1 = tl.sum(tl.minimum(d, cap * d), 0) / N
+                    hi1 = tl.sum(tl.maximum(d, cap * d), 0) / N
+                    err1 = tl.minimum(hi1, tl.maximum(target, lo1)) - target
+                    tl.atomic_add(dst_shrink + 5, tl.sum(tl.where(i < size, err1 * err1, 0.0), 0).to(tl.float64))
+                    tl.atomic_add(
+                        dst_shrink + 6, tl.sum(tl.where(i < size, proj_err * proj_err, 0.0), 0).to(tl.float64)
+                    )
         elif MODE == "sync":
             z = d
             mixed = tl.load(P + addr, mask, 0.0)
@@ -168,12 +178,6 @@ def _oracle_step(
                 tl.atomic_add(
                     dst + 4, tl.sum(tl.sum(tl.where(mask, tl.maximum(0.0, mag - applied), 0.0), 0), 0).to(tl.float64)
                 )
-                if MODE == "projection":
-                    lo1 = tl.sum(tl.minimum(d, cap * d), 0) / N
-                    hi1 = tl.sum(tl.maximum(d, cap * d), 0) / N
-                    err1 = tl.minimum(hi1, tl.maximum(target, lo1)) - target
-                    tl.atomic_add(dst + 5, tl.sum(tl.where(i < size, err1 * err1, 0.0), 0).to(tl.float64))
-                    tl.atomic_add(dst + 6, tl.sum(tl.where(i < size, proj_err * proj_err, 0.0), 0).to(tl.float64))
         decay = tl.where(tl.load(DESC + block * 6 + 5) != 0, tl.load(COEF), 1.0)
         tl.store(P + addr, mixed * decay - lr * z, mask)
         tl.store(M + addr, m, mask)

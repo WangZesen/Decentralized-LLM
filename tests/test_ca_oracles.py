@@ -228,13 +228,16 @@ def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_
     for key, tensor in states[0]["optimizer"]["ca"].items():
         if isinstance(tensor, torch.Tensor):
             assert torch.equal(tensor, states[1]["optimizer"]["ca"][key])
+    if floor != "one":
+        assert (initial / "shrinkage.json").read_bytes() == (cfg.runtime.output_dir / "shrinkage.json").read_bytes()
     diag = [json.loads((p / "oracle-diagnostics.json").read_text()) for p in (initial, cfg.runtime.output_dir)]
     assert diag[0] == diag[1]
     assert np.asarray(diag[0]["sums"])[:, :, 4].sum() == full["step"] * cfg.model.parameter_count
 
 
 @pytest.mark.cuda
-def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config):
+@pytest.mark.parametrize("floor", ["one", "reciprocal", "zero"])
+def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config, floor: str):
     from decentralized_llm.data.sampling import BatchSpec
     from decentralized_llm.execution.cuda.capture import CapturedUpdate
     from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
@@ -244,6 +247,9 @@ def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: C
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")
     cfg = recipe(tiny_config, "projection")
+    raw = cfg.model_dump()
+    raw["optimizer"]["ca_oracle_floor"] = floor
+    cfg = Config.model_validate(raw)
     cfg.runtime.device, cfg.runtime.amp, cfg.runtime.deterministic = "cuda", True, False
     device = torch.device("cuda")
     student = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg)).to(device)
@@ -278,3 +284,20 @@ def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: C
         opt.inspect(step + 1)
         assert opt.ca is not None and opt.ca.oracle is not None and opt.ca.oracle.teacher_m is not None
         torch.testing.assert_close(opt.ca.oracle.teacher_m, moment, atol=2e-6, rtol=2e-4)
+
+
+def test_floor_config_and_checkpoint_identity(tiny_config: Config):
+    from decentralized_llm.algorithms.ca_adamw import CommunicationState
+
+    cfg = recipe(tiny_config, "worker")
+    assert "ca_oracle_floor" not in cfg.optimizer.recipe()
+    model = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg))
+    saved = CommunicationState(model.parameter_storage, cfg, model.layout).state_dict()
+    raw = cfg.model_dump()
+    raw["optimizer"]["ca_oracle_floor"] = "zero"
+    shrink = Config.model_validate(raw)
+    with pytest.raises(ValueError, match="settings"):
+        CommunicationState.restore(CommunicationState(model.parameter_storage, shrink, model.layout), saved)
+    raw["optimizer"]["ca_oracle"] = "pooled"
+    with pytest.raises(ValueError, match="shrinkage floors"):
+        Config.model_validate(raw)
