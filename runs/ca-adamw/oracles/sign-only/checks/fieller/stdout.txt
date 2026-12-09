@@ -1,0 +1,1 @@
+5784 direct paired-test decisions verified across 24 seeded scenarios.
