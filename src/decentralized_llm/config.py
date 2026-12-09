@@ -106,6 +106,8 @@ class OptimizerConfig(StrictModel):
 
     ca_oracle: Literal["none", "pooled_lag", "pooled", "worker", "unrestricted", "projection", "sync"] = "none"
 
+    ca_oracle_floor: Literal["one", "reciprocal", "zero"] = "one"
+
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
@@ -113,6 +115,8 @@ class OptimizerConfig(StrictModel):
             exclude.update(name for name in type(self).model_fields if name.startswith("ca_"))
         else:
             exclude.update({"muon_lr_ratio", "muon_momentum"})
+        if self.ca_oracle_floor == "one":
+            exclude.add("ca_oracle_floor")
         if self.ca_oracle == "none":
             exclude.add("ca_oracle")
         return self.model_dump(mode="json", exclude=exclude)
@@ -342,6 +346,8 @@ class Config(StrictModel):
             raise ValueError("local launch supports exactly one node")
         if self.runtime.training_backend == "packed" and self.runtime.compile_scope == "blocks":
             raise ValueError("packed execution supports compile_scope=model only")
+        if self.optimizer.ca_oracle_floor != "one" and self.optimizer.ca_oracle not in ("projection", "worker"):
+            raise ValueError("shrinkage floors require a projection or worker oracle")
         if self.optimizer.ca_oracle != "none" and (
             self.optimizer.name != "ca_adamw" or self.optimizer.ca_granularity != "coordinate"
         ):

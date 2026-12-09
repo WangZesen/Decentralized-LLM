@@ -16,10 +16,13 @@ METRICS = ("ca_error_sq", "projection_error_sq", "target_sq", "outside", "coordi
 PHASES = ("lr_warmup", "middle_decay", "final_tenth")
 
 
-def project(direction: torch.Tensor, target: torch.Tensor, cap: float):
+SHRINK_METRICS = ("nonzero", "shrunk", "zeroed", "base_abs", "removed_abs", "floor_one_error_sq", "applied_error_sq")
+
+
+def project(direction: torch.Tensor, target: torch.Tensor, cap: float, floor: float = 1.0):
     """Minimum-variance worker directions at the nearest reachable mean."""
-    lower = torch.minimum(direction, cap * direction)
-    upper = torch.maximum(direction, cap * direction)
+    lower = torch.minimum(floor * direction, cap * direction)
+    upper = torch.maximum(floor * direction, cap * direction)
     left, right = lower.amin(0), upper.amax(0)
     low_mean, high_mean = lower.mean(0), upper.mean(0)
     nearest = target.clamp(low_mean, high_mean)
@@ -48,6 +51,11 @@ class OracleState:
             if self.mode == "projection"
             else None
         )
+        self.shrinkage = (
+            arena.new_zeros((3, len(self.layers), len(SHRINK_METRICS)), dtype=torch.float64)
+            if config.optimizer.ca_oracle_floor != "one"
+            else None
+        )
         self.warm_end = warmup_updates(config)
         updates = math.floor(
             config.model.parameter_count * config.training.tokens_per_parameters / config.training.batch_tokens + 0.5
@@ -58,6 +66,8 @@ class OracleState:
         out = {"oracle_shared_v": self.shared_v}
         if self.teacher_m is not None and self.diagnostics is not None:
             out.update(oracle_teacher_m=self.teacher_m, oracle_diagnostics=self.diagnostics)
+        if self.shrinkage is not None:
+            out["oracle_shrinkage"] = self.shrinkage
         return out
 
     @torch.no_grad()
@@ -74,7 +84,11 @@ class OracleState:
         teacher: torch.Tensor | None,
     ):
         cfg = ca.cfg
-        active = step >= cfg.ca_warmup_steps and float(ca.previous_lr) > 0
+        active = step >= cfg.ca_warmup_steps and float(ca.previous_lr) > 0 and cfg.ca_gamma > 0
+        cap = len(x) ** (cfg.ca_gamma / 2) if active else 1.0
+        floor = 1.0
+        if active and cfg.ca_oracle_floor != "one":
+            floor = 1 / cap if cfg.ca_oracle_floor == "reciprocal" else 0.0
         if self.mode == "projection" and (teacher is None or not torch.isfinite(teacher).all()):
             raise ValueError("projection requires a finite common-weight gradient")
         old_scale = None
@@ -94,13 +108,14 @@ class OracleState:
         self.shared_v.mul_(cfg.beta2).addcmul_(source, source, value=1 - cfg.beta2)
         shared = (self.shared_v / b2).sqrt() + cfg.eps
         z = d
+        target = None
+        phase = 0 if step < self.warm_end else 2 if step >= self.late_start else 1
         if self.mode == "projection":
             assert teacher is not None and self.teacher_m is not None and self.diagnostics is not None
             self.teacher_m.lerp_(teacher, 1 - cfg.beta1)
             target = self.teacher_m / b1 / shared
             estimate = ca.observe(x, mixed, step) * d
-            z, outside = project(d, target, len(x) ** (cfg.ca_gamma / 2) if active else 1.0)
-            phase = 0 if step < self.warm_end else 2 if step >= self.late_start else 1
+            z, outside = project(d, target, cap, floor)
             by_coordinate = [
                 (estimate.mean(0) - target).square(),
                 (z.mean(0) - target).square(),
@@ -123,9 +138,32 @@ class OracleState:
                 ratio = ((v.mean(0) / b2).sqrt() + cfg.eps) / shared
             else:
                 ratio = denom / shared
-            if self.mode != "unrestricted":
-                ratio = ratio.clamp(1, math.sqrt(len(x)))
-            z = d * ratio.pow(cfg.ca_gamma)
+            if cfg.ca_oracle_floor != "one":
+                z = d * ratio.pow(cfg.ca_gamma).clamp(floor, cap)
+            else:
+                if self.mode != "unrestricted":
+                    ratio = ratio.clamp(1, math.sqrt(len(x)))
+                z = d * ratio.pow(cfg.ca_gamma)
+        if self.shrinkage is not None and active and lr > 0:
+            mag, applied = d.abs(), z.abs()
+            base_err = applied_err = torch.zeros_like(d[0])
+            if target is not None:
+                low = torch.minimum(d, cap * d).mean(0)
+                high = torch.maximum(d, cap * d).mean(0)
+                base_err = (target.clamp(low, high) - target).square()
+                applied_err = (z.mean(0) - target).square()
+            observations = [
+                (mag > 0).sum(0),
+                (applied < mag).sum(0),
+                ((mag > 0) & (applied == 0)).sum(0),
+                mag.sum(0),
+                (mag - applied).clamp_min(0).sum(0),
+                base_err,
+                applied_err,
+            ]
+            for entry, group in zip(self.layout, self.layer_index, strict=True):
+                sl = slice(entry.start, entry.start + entry.numel)
+                self.shrinkage[phase, group].add_(torch.stack([a[sl].sum(dtype=torch.float64) for a in observations]))
         for e in self.layout:
             sl = slice(e.start, e.start + e.numel)
             decay = 1 - lr * cfg.weight_decay if len(e.shape) >= 2 else 1

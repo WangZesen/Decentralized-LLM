@@ -135,6 +135,20 @@ class PackedBackend:
                     sums=oracle.diagnostics.cpu().tolist(),
                 ),
             )
+        if stop == total and cfg.optimizer.ca_oracle_floor != "one":
+            from decentralized_llm.algorithms.ca_oracles import PHASES, SHRINK_METRICS
+
+            oracle = self.optimizer.ca.oracle
+            atomic_json(
+                cfg.runtime.output_dir / "shrinkage.json",
+                dict(
+                    layers=oracle.layers,
+                    phases=PHASES,
+                    metrics=SHRINK_METRICS,
+                    steps=step + 1,
+                    sums=oracle.shrinkage.cpu().tolist(),
+                ),
+            )
         if not collect_metrics:
             return {}
         return {

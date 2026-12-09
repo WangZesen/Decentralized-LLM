@@ -28,12 +28,14 @@ def _oracle_step(
     Q,
     U,
     DIAG,
+    SHRINK,
     IDS,
     STRIDE: tl.constexpr,
     N: tl.constexpr,
     W: tl.constexpr,
     TILE: tl.constexpr,
     MODE: tl.constexpr,
+    FLOOR: tl.constexpr,
     B1: tl.constexpr,
     B2: tl.constexpr,
     EPS: tl.constexpr,
@@ -70,7 +72,14 @@ def _oracle_step(
         step = tl.load(STEP)
         lr = tl.load(LR).to(tl.float32)
         prev = tl.load(PREV).to(tl.float32)
-        active = (step >= WARMUP) & (prev > 0.0)
+        active = (step >= WARMUP) & (prev > 0.0) & (STRENGTH > 0.0)
+        cap = tl.where(active, N ** (STRENGTH / 2.0), 1.0)
+        if FLOOR == "zero":
+            floor = tl.where(active, 0.0, 1.0)
+        elif FLOOR == "reciprocal":
+            floor = 1.0 / cap
+        else:
+            floor = 1.0
         old = tl.load(SV + k, i < size, 0.0)
         if MODE == "projection":
             gbar = tl.load(TEACHER + k, i < size, 0.0)
@@ -83,9 +92,8 @@ def _oracle_step(
             tm = tl.fma(gbar - tm, 1.0 - B1, tm)
             tl.store(TM + k, tm, i < size)
             target = tm * corr1 / denominator_mean
-            cap = tl.where(active, N ** (STRENGTH / 2.0), 1.0)
-            lower = tl.minimum(d, cap * d)
-            upper = tl.maximum(d, cap * d)
+            lower = tl.minimum(floor * d, cap * d)
+            upper = tl.maximum(floor * d, cap * d)
             low_mean = tl.sum(lower, 0) / N
             high_mean = tl.sum(upper, 0) / N
             # Triton types min/max reductions as a tensor-or-index-tuple union. These calls return values.
@@ -139,9 +147,33 @@ def _oracle_step(
                 ratio = ((tl.sqrt(tl.sum(v, 0) / N) / corr2 + EPS) / denominator_mean)[None, :]
             else:
                 ratio = denominator / denominator_mean[None, :]
-            if MODE != "unrestricted":
-                ratio = tl.minimum(N**0.5, tl.maximum(1.0, ratio))
-            z = d * tl.where(active, libdevice.pow(ratio, STRENGTH), 1.0)
+            if FLOOR == "one":
+                if MODE != "unrestricted":
+                    ratio = tl.minimum(N**0.5, tl.maximum(1.0, ratio))
+                z = d * tl.where(active, libdevice.pow(ratio, STRENGTH), 1.0)
+            else:
+                z = d * tl.maximum(floor, tl.minimum(cap, libdevice.pow(ratio, STRENGTH)))
+        if FLOOR != "one":
+            if active & (lr > 0.0):
+                mag = tl.abs(d)
+                applied = tl.abs(z)
+                phase = tl.where(step < WARM_END, 0, tl.where(step >= LATE, 2, 1))
+                dst = SHRINK + (phase * GROUPS + tl.load(IDS + block)) * 7
+                tl.atomic_add(dst, tl.sum(tl.sum((mask & (mag > 0)).to(tl.int32), 0), 0).to(tl.float64))
+                tl.atomic_add(dst + 1, tl.sum(tl.sum((mask & (applied < mag)).to(tl.int32), 0), 0).to(tl.float64))
+                tl.atomic_add(
+                    dst + 2, tl.sum(tl.sum((mask & (mag > 0) & (applied == 0)).to(tl.int32), 0), 0).to(tl.float64)
+                )
+                tl.atomic_add(dst + 3, tl.sum(tl.sum(tl.where(mask, mag, 0.0), 0), 0).to(tl.float64))
+                tl.atomic_add(
+                    dst + 4, tl.sum(tl.sum(tl.where(mask, tl.maximum(0.0, mag - applied), 0.0), 0), 0).to(tl.float64)
+                )
+                if MODE == "projection":
+                    lo1 = tl.sum(tl.minimum(d, cap * d), 0) / N
+                    hi1 = tl.sum(tl.maximum(d, cap * d), 0) / N
+                    err1 = tl.minimum(hi1, tl.maximum(target, lo1)) - target
+                    tl.atomic_add(dst + 5, tl.sum(tl.where(i < size, err1 * err1, 0.0), 0).to(tl.float64))
+                    tl.atomic_add(dst + 6, tl.sum(tl.where(i < size, proj_err * proj_err, 0.0), 0).to(tl.float64))
         decay = tl.where(tl.load(DESC + block * 6 + 5) != 0, tl.load(COEF), 1.0)
         tl.store(P + addr, mixed * decay - lr * z, mask)
         tl.store(M + addr, m, mask)
@@ -173,12 +205,14 @@ def oracle_step(opt, teacher):
         ca.q,
         ca.u,
         state.diagnostics if state.diagnostics is not None else fallback,
+        state.shrinkage if state.shrinkage is not None else fallback,
         opt.oracle_layer_ids,
         opt.stride,
         opt.workers,
         triton.next_power_of_2(opt.workers),
         tile,
         state.mode,
+        cfg.ca_oracle_floor,
         cfg.beta1,
         cfg.beta2,
         cfg.eps,

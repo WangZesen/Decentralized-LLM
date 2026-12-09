@@ -29,15 +29,17 @@ def recipe(base: Config, mode: str):
     return Config.model_validate(raw)
 
 
-def test_projection_against_box_faces():
+@pytest.mark.parametrize("policy", ["one", "reciprocal", "zero"])
+def test_projection_against_box_faces(policy: str):
     rng = np.random.default_rng(4307)
     for cap in (1.0, 8**0.25, 8**0.5):
         d = rng.normal(size=(4, 64))
         d[:, 0] = 0
         d[0, 1::3] = 0
         target = rng.uniform(-3, 3, 64)
-        actual, _ = project(torch.tensor(d), torch.tensor(target), cap)
-        lo, hi = np.minimum(d, cap * d), np.maximum(d, cap * d)
+        floor = {"one": 1.0, "reciprocal": 1 / cap, "zero": 0.0}[policy]
+        actual, _ = project(torch.tensor(d), torch.tensor(target), cap, floor)
+        lo, hi = np.minimum(floor * d, cap * d), np.maximum(floor * d, cap * d)
         best = np.full(64, np.inf)
         required = np.clip(target, lo.mean(0), hi.mean(0)) * 4
         for face in itertools.product((-1, 0, 1), repeat=4):
@@ -51,12 +53,18 @@ def test_projection_against_box_faces():
         np.testing.assert_allclose(actual.square().sum(0).numpy(), best, atol=2e-7)
 
 
-@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(
+    "mode,floor,strength",
+    [(m, "one", 1.0) for m in MODES]
+    + list(itertools.product(("worker", "projection"), ("zero", "reciprocal"), (0.0, 0.5, 1.0))),
+)
 @pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.cuda)])
-def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str):
+def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str, strength: float, device: str):
     if device == "cuda" and not torch.cuda.is_available():
         pytest.skip("CUDA required")
-    cfg = recipe(tiny_config, mode)
+    raw = recipe(tiny_config, mode).model_dump()
+    raw["optimizer"].update(ca_oracle_floor=floor, ca_gamma=strength)
+    cfg = Config.model_validate(raw)
     c = cfg.optimizer
     model = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg)).to(device)
     if device == "cuda":
@@ -73,6 +81,7 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str
     m, v = torch.zeros_like(x), torch.zeros_like(x)
     s, tm = torch.zeros_like(x[0]), torch.zeros_like(x[0])
     generator = torch.Generator().manual_seed(8873)
+    totals = torch.zeros(7, dtype=torch.float64)
     prev = 0.0
     for t, lr in enumerate([0.01, 0.01, 0.015, 0.0, 0.012, 0.01, 0.016]):
         if t == 5:
@@ -89,7 +98,9 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str
         shared = teacher if mode == "projection" else g.mean(0)
         if mode == "sync":
             g = g.mean(0).expand_as(g)
-        active = t >= 2 and prev > 0
+        active = t >= 2 and prev > 0 and strength > 0
+        high = 2**strength if active else 1.0
+        low = {"zero": 0.0, "reciprocal": 1 / high, "one": 1.0}[floor] if active else 1.0
         ratio = None
         if mode == "pooled_lag" and active:
             ratio = ((v.mean(0) / (1 - c.beta2**t)).sqrt() + c.eps) / ((s / (1 - c.beta2**t)).sqrt() + c.eps)
@@ -102,7 +113,7 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str
         ds = (s / b2).sqrt() + c.eps
         d = m / b1 / denom
         if mode == "projection":
-            z = project(d, tm / b1 / ds, 2.0 if active else 1.0)[0]
+            z = project(d, tm / b1 / ds, high, low)[0]
         elif not active or mode == "sync":
             z = d
         elif mode == "unrestricted":
@@ -113,7 +124,25 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str
             if mode == "worker":
                 ratio = denom / ds
             assert ratio is not None
-            z = d * ratio.clamp(1, 2.0)
+            z = d * ratio.pow(strength).clamp(low, high)
+        if active and lr > 0 and floor != "one":
+            for entry in model.layout:
+                idx = slice(entry.start, entry.start + entry.numel)
+                raw_mag, mag = d[:, idx].abs(), z[:, idx].abs()
+                totals[:5] += torch.stack(
+                    [
+                        (raw_mag > 0).sum(),
+                        (mag < raw_mag).sum(),
+                        ((raw_mag > 0) & (mag == 0)).sum(),
+                        raw_mag.sum(),
+                        (raw_mag - mag).clamp_min(0).sum(),
+                    ]
+                )
+                if mode == "projection":
+                    target = (tm / b1 / ds)[idx]
+                    control = project(d[:, idx], target, high)[0]
+                    totals[5] += (control.mean(0) - target).square().sum()
+                    totals[6] += (z[:, idx].mean(0) - target).square().sum()
         peers = [(j + (1 if (j + t) % 2 == 0 else -1)) % 4 for j in range(4)]
         x = (x + x[peers]) * 0.5 * (1 - lr * decay) - lr * z
         if not isinstance(opt, PackedAdamW):
@@ -130,6 +159,10 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str
             idx = slice(e.start, e.start + e.numel)
             torch.testing.assert_close(model.parameter_storage[:, idx].cpu().double(), x[:, idx], atol=5e-6, rtol=1e-4)
             torch.testing.assert_close(opt.ca.oracle.shared_v[idx].cpu().double(), s[idx], atol=1e-9, rtol=1e-4)
+        if floor != "one":
+            stats = opt.ca.oracle.shrinkage
+            assert stats is not None
+            torch.testing.assert_close(stats.cpu().sum((0, 1)), totals, atol=1e-4, rtol=2e-5)
         prev = lr
     if mode == "projection":
         assert opt.ca is not None and opt.ca.oracle is not None and opt.ca.oracle.diagnostics is not None
@@ -169,12 +202,16 @@ def test_teacher_against_separate_single_model_backwards(tiny_config: Config):
     assert not teacher.finish()[1]
 
 
-def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_path: Path):
+@pytest.mark.parametrize("floor", ["one", "zero", "reciprocal"])
+def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_path: Path, floor: str):
     import json
 
     from decentralized_llm.training.loop import train
 
     cfg = recipe(tiny_config, "projection")
+    cfg = Config.model_validate(
+        cfg.model_dump() | {"optimizer": cfg.optimizer.model_dump() | {"ca_oracle_floor": floor}}
+    )
     cfg.training.tokens_per_parameters = 0.5
     cfg.training.epoch_tokens_per_parameters = 0.25
     full = train(cfg)
