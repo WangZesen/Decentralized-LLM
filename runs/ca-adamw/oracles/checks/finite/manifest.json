@@ -1,0 +1,152 @@
+{
+  "schema_version": 2,
+  "claim_id": "CA_PROJECTION_AND_TEACHER",
+  "repository": {
+    "commit": "cfd962d0799b58e9aa24698e848c5f693106a198",
+    "dirty": false
+  },
+  "command": [
+    ".venv-x86_64/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_ca_oracles.py",
+    "-k",
+    "projection_against_box_faces or teacher_against_separate_single_model_backwards"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "runner-python",
+        "version": "3.9.25"
+      },
+      {
+        "name": "Python",
+        "version": "3.14.5"
+      },
+      {
+        "name": "torch",
+        "version": "2.14.0"
+      },
+      {
+        "name": "numpy",
+        "version": "2.5.3"
+      },
+      {
+        "name": "pytest",
+        "version": "9.1.1"
+      }
+    ],
+    "hardware": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+  },
+  "mathematics": {
+    "assertion_tested": "For sampled directions and targets, the projected mean attains the nearest reachable value and minimum worker variance. The same-batch teacher computes the mean of four individually clipped common-weight gradients.",
+    "coefficient_domain": "FP64 enumerated projections, FP32 teacher and model",
+    "conventions": "Coordinate-wise signed box. Euclidean projection of the mean. Local L2 clipping before gradient averaging.",
+    "inputs": [
+      "Four worker directions and one target per coordinate; 64 coordinates per cap including zeros. Four worker minibatches of twelve tokens."
+    ],
+    "bounds": {
+      "caps": [
+        1.0,
+        1.681792830507429,
+        2.8284271247461903
+      ],
+      "projection_cases": 192,
+      "faces_per_case": 81,
+      "teacher_workers": 4
+    },
+    "non_claims": [
+      "These finite checks do not bound final training loss or all floating-point inputs."
+    ]
+  },
+  "randomness": {
+    "used": true,
+    "generator": "NumPy default_rng seed 4307 for projections; PyTorch CPU Generator seed 307 for teacher tokens and worker perturbations; canonical model initialization uses the config seed.",
+    "seed": 4307
+  },
+  "run": {
+    "started_at": "2026-12-09T10:40:58.038863+00:00",
+    "runtime_seconds": 3.173747,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 100.0,
+    "max_output_bytes": 1048576,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": 2,
+      "max_threads": 1
+    },
+    "missing_results": [],
+    "invalid_results": []
+  },
+  "execution_artifacts": [
+    "tests/test_ca_oracles.py",
+    "tests/conftest.py",
+    "src/decentralized_llm/algorithms/ca_oracles.py",
+    "src/decentralized_llm/backends/packed/oracle_teacher.py",
+    "src/decentralized_llm/models/packed.py"
+  ],
+  "input_artifacts": [
+    {
+      "path": "tests/test_ca_oracles.py",
+      "sha256": "225c17f3fcfc8d796985fd8aa7af94c346c6cb51cf182a15bb6a8daad9eddca0",
+      "sha256_after": "225c17f3fcfc8d796985fd8aa7af94c346c6cb51cf182a15bb6a8daad9eddca0"
+    },
+    {
+      "path": "tests/conftest.py",
+      "sha256": "dd8d3ff248d9c3f26a766c88ac6c420b1401c7c9aa44f4ebb854bb564aef02d2",
+      "sha256_after": "dd8d3ff248d9c3f26a766c88ac6c420b1401c7c9aa44f4ebb854bb564aef02d2"
+    },
+    {
+      "path": "src/decentralized_llm/algorithms/ca_oracles.py",
+      "sha256": "9613179eceba55672cf5682ba458e4c224e0a940bfad4b036509cedccb610294",
+      "sha256_after": "9613179eceba55672cf5682ba458e4c224e0a940bfad4b036509cedccb610294"
+    },
+    {
+      "path": "src/decentralized_llm/backends/packed/oracle_teacher.py",
+      "sha256": "71bbd7db38c7f3404c8a0fa65aa895c92147300cb847e067b93f61df8d8b740a",
+      "sha256_after": "71bbd7db38c7f3404c8a0fa65aa895c92147300cb847e067b93f61df8d8b740a"
+    },
+    {
+      "path": "src/decentralized_llm/models/packed.py",
+      "sha256": "d4521fae6222db0e85fa72cf9ae523a9edf0374a3da623b30983dd970d19f1cb",
+      "sha256_after": "d4521fae6222db0e85fa72cf9ae523a9edf0374a3da623b30983dd970d19f1cb"
+    }
+  ],
+  "output_directory": "runs/ca-adamw/oracles/checks/finite",
+  "declared_results": [],
+  "outputs": [
+    {
+      "path": "runs/ca-adamw/oracles/checks/finite/stdout.txt",
+      "sha256": "8bb5a1f632efc1c6a1b08014fd14b9a1580fb79d82d5301410583d578eb64c7d",
+      "kind": "log"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/checks/finite/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "log"
+    }
+  ],
+  "checks": [
+    {
+      "check": "input hashes unchanged",
+      "passed": true
+    },
+    {
+      "check": "process exited successfully within enforced limits",
+      "passed": true
+    },
+    {
+      "check": "declared result files are present and regular",
+      "passed": true
+    }
+  ],
+  "result": "Run completed; mathematical assertion requires interpretation and review.",
+  "residual_risks": [
+    "Command success does not establish the mathematical interpretation.",
+    "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+    "The thread cap uses conventional environment variables; a child program may ignore them."
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "claim_id": "CA_PROJECTION_AND_TEACHER",
+  "mathematics": {
+    "assertion_tested": "For sampled directions and targets, the projected mean attains the nearest reachable value and minimum worker variance. The same-batch teacher computes the mean of four individually clipped common-weight gradients.",
+    "coefficient_domain": "FP64 enumerated projections, FP32 teacher and model",
+    "conventions": "Coordinate-wise signed box. Euclidean projection of the mean. Local L2 clipping before gradient averaging.",
+    "inputs": [
+      "Four worker directions and one target per coordinate; 64 coordinates per cap including zeros. Four worker minibatches of twelve tokens."
+    ],
+    "bounds": {
+      "caps": [
+        1.0,
+        1.681792830507429,
+        2.8284271247461903
+      ],
+      "projection_cases": 192,
+      "faces_per_case": 81,
+      "teacher_workers": 4
+    },
+    "non_claims": [
+      "These finite checks do not bound final training loss or all floating-point inputs."
+    ]
+  },
+  "execution_artifacts": [
+    "tests/test_ca_oracles.py",
+    "tests/conftest.py",
+    "src/decentralized_llm/algorithms/ca_oracles.py",
+    "src/decentralized_llm/backends/packed/oracle_teacher.py",
+    "src/decentralized_llm/models/packed.py"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "torch",
+      "version": "2.14.0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.3"
+    },
+    {
+      "name": "pytest",
+      "version": "9.1.1"
+    }
+  ],
+  "randomness": {
+    "used": true,
+    "generator": "NumPy default_rng seed 4307 for projections; PyTorch CPU Generator seed 307 for teacher tokens and worker perturbations; canonical model initialization uses the config seed.",
+    "seed": 4307
+  }
+}

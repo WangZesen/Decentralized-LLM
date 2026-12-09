@@ -42,7 +42,9 @@ def archive(root: Path, vocab: int, topology: str):
     return root.parents[1] / "r-tuning" / name
 
 
-def candidate(vocab: int, topology: str, values: Row, seed: int = 42, *, shadow: bool = False, repeat: bool = False):
+def candidate(
+    vocab: int, topology: str, values: Row, seed: int = 42, *, shadow: bool = False, repeat: bool = False
+) -> Row:
     rec = dict(vocab=vocab, topology=topology, values=values, seed=seed, shadow=shadow)
     if repeat:
         rec["repeat"] = True
