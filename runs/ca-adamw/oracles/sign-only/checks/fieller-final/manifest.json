@@ -1,0 +1,121 @@
+{
+  "schema_version": 2,
+  "claim_id": "CA_SIGN_RETENTION",
+  "repository": {
+    "commit": "fa52cb01cc18d666cbb132f04c3e94656dc2af7b",
+    "dirty": false
+  },
+  "command": [
+    ".venv-x86_64/bin/python",
+    "runs/ca-adamw/oracles/sign-only/checks/fieller.py"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "runner-python",
+        "version": "3.9.25"
+      },
+      {
+        "name": "Python",
+        "version": "3.14.5"
+      },
+      {
+        "name": "SciPy",
+        "version": "1.18.1"
+      },
+      {
+        "name": "NumPy",
+        "version": "2.5.3"
+      }
+    ],
+    "hardware": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+  },
+  "mathematics": {
+    "assertion_tested": "Membership of each reported Fieller confidence set agrees with direct two-sided paired Student test inversion for 5,784 ratios. Every finite endpoint solves the boundary equation.",
+    "coefficient_domain": "IEEE FP64, endpoint test relative tolerance 1e-9",
+    "conventions": "Ratio of paired mean gains over shared baseline, expressed as percent.",
+    "inputs": [
+      "24 deterministic normal samples with sample sizes 16 or 32, denominator offsets 0, 0.02 or 1, and four numerator shifts."
+    ],
+    "bounds": {
+      "ratio_min": -6,
+      "ratio_max": 6,
+      "grid_points": 241
+    },
+    "non_claims": [
+      "Does not establish coverage for non-Gaussian seed populations or prove a training improvement."
+    ]
+  },
+  "randomness": {
+    "used": true,
+    "generator": "NumPy default_rng PCG64",
+    "seed": 11673
+  },
+  "run": {
+    "started_at": "2026-12-09T16:43:16.372834+00:00",
+    "runtime_seconds": 16.426486,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 120.0,
+    "max_output_bytes": 131072,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": 90,
+      "max_cores": 2,
+      "max_threads": 1
+    },
+    "missing_results": [],
+    "invalid_results": []
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/sign-only/checks/fieller.py",
+    "scripts/report_ca_sign.py"
+  ],
+  "input_artifacts": [
+    {
+      "path": "runs/ca-adamw/oracles/sign-only/checks/fieller.py",
+      "sha256": "7a7d4ce4b2f672e15e2c4afa2cdd0d6846c66d4c442e9fc97d5845d3c38497d6",
+      "sha256_after": "7a7d4ce4b2f672e15e2c4afa2cdd0d6846c66d4c442e9fc97d5845d3c38497d6"
+    },
+    {
+      "path": "scripts/report_ca_sign.py",
+      "sha256": "6b7380563e523fc74461e35a6f1c54abf998a6c05c05a47fb4adfb49dee3e924",
+      "sha256_after": "6b7380563e523fc74461e35a6f1c54abf998a6c05c05a47fb4adfb49dee3e924"
+    }
+  ],
+  "output_directory": "runs/ca-adamw/oracles/sign-only/checks/fieller-final",
+  "declared_results": [],
+  "outputs": [
+    {
+      "path": "runs/ca-adamw/oracles/sign-only/checks/fieller-final/stdout.txt",
+      "sha256": "bfd0e71d1013f63f3ec341acf01d91e78de1600d0cd3bd1813622f50abb31d0f",
+      "kind": "log"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-only/checks/fieller-final/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "log"
+    }
+  ],
+  "checks": [
+    {
+      "check": "input hashes unchanged",
+      "passed": true
+    },
+    {
+      "check": "process exited successfully within enforced limits",
+      "passed": true
+    },
+    {
+      "check": "declared result files are present and regular",
+      "passed": true
+    }
+  ],
+  "result": "Run completed; mathematical assertion requires interpretation and review.",
+  "residual_risks": [
+    "Command success does not establish the mathematical interpretation.",
+    "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+    "The thread cap uses conventional environment variables; a child program may ignore them.",
+    "The POSIX CPU-time limit is per process, not an aggregate descendant budget."
+  ]
+}
