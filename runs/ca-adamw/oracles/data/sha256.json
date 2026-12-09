@@ -1,0 +1,18 @@
+{
+  "checks/contract-final.json": "6da1e28755150ab958afed24a688aef5b3b4981216380f9b194df08df22a2187",
+  "checks/contract.json": "3636ac6c6fafb9c19f9512842adfff9fb63b95e6328fecd96501805aebac8175",
+  "checks/finite/manifest.json": "ef832b2d36a4e92f8687343df5dfb7d2f3b6dbb96e157c4913d444d79016a733",
+  "checks/validated/manifest.json": "d3232b43a65a9cdef9a58788004ef12fd118ea22956a412c05d7829bedf86c74",
+  "data/finalists.csv": "3521d5c515dec0eb61904dd21cc66ae828774e1821d46094c5639be709d4e802",
+  "data/inputs.json": "ffabf0a27e5c5e613a0c4dbb792a60ade24ea07976fc79093164cd23ae3813d5",
+  "data/paired-effects.csv": "99facac52c0fe0107c34a6a75c48ad362589c88f730596e95672251fd79e95aa",
+  "data/paired-seeds.csv": "f1e04751381e6a50160caa2ddf282955bb46961fa9a3f81f66cb4fec5d57e959",
+  "data/projection-diagnostics.csv": "a77e5052939852a1db3baabc06c15b84f5426b478ad5e50a3f50f941bad59cb9",
+  "data/selected-recipes.json": "373848dd7b90d7ff35ec45cce233f01af0b241ff6b221c53e5dfc0e2911adff5",
+  "data/slurm-jobs.csv": "773ed801bcaf42ffdd621547af16e1f2f43da7ef123d615c27556943581d273c",
+  "data/trial-ledger.csv": "1a27297caf9a06cd391660b55a89ed5c189e217c53e3fb7c4660d8878d05bbd5",
+  "data/validation-losses.csv": "a9be253e3acac991768ff0a9cf3841ef1b8156ed8950ae5334fa518eaa8e8d05",
+  "figures/fixed-effects.svg": "5565472d1d13dc4ff1c48fe016814d29f52dbba29f6e0ef3a5cf4485220335c1",
+  "figures/projection-fit.svg": "f791a41c0725e23adbacd245e7e97d4005922e078f450f82b41325ec2b111985",
+  "figures/tuned-effects.svg": "35e06b89360bd3896f9e4eee638bd4f869ebc86aea225bb174541aa52e66d3d6"
+}
