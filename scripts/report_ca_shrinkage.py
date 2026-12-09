@@ -163,7 +163,10 @@ def audit(root: Path, out: Path):
 def accounting(root: Path, out: Path, records: list[dict]):
     check = set(read(root / "check-jobs.json")["jobs"])
     tasks = {f"{r['job']}_{r['task']}" for r in records}
-    ids = check | {r["job"] for r in records}
+    for path in (root / "slurm").glob("*.json"):
+        receipt = read(path)
+        tasks.update(f"{receipt['job']}_{index}" for index in range(receipt["tasks"]))
+    ids = check | {task.partition("_")[0] for task in tasks}
     cmd = ["sacct", "-nXP", "-j", ",".join(sorted(ids)), "-o", "JobID%55,Account%55,State%30,AllocTRES%180,ExitCode"]
     jobs = []
     for line in subprocess.check_output(cmd, text=True).splitlines():

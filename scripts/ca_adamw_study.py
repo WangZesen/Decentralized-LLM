@@ -284,11 +284,11 @@ def drive(
                     break
                 if jobs:
                     lookup = subprocess.run(
-                        ["sacct", "-X", "-nP", "-j", jobs[-1], "-o", "JobIDRaw,State"], capture_output=True, text=True
+                        ["sacct", "-X", "-nP", "-j", ",".join(jobs), "-o", "JobID%55,State%32"],
+                        capture_output=True,
+                        text=True,
                     )
-                    states = [
-                        line.split("|")[1].split()[0].rstrip("+") for line in lookup.stdout.splitlines() if "|" in line
-                    ]
+                    states = dict(line.split("|", 1) for line in lookup.stdout.splitlines() if "|" in line)
                     terminal = {
                         "COMPLETED",
                         "FAILED",
@@ -301,8 +301,10 @@ def drive(
                         "DEADLINE",
                         "REVOKED",
                     }
-                    expected = next(r["tasks"] for r in receipts if r["job"] == jobs[-1])
-                    if lookup.returncode or len(states) < expected or any(s not in terminal for s in states):
+                    tasks = (f"{r['job']}_{i}" for r in receipts if r["stage"] == stage for i in range(r["tasks"]))
+                    if lookup.returncode or any(
+                        states.get(task, "").partition(" ")[0] not in terminal for task in tasks
+                    ):
                         time.sleep(20)
                         continue
                     if len(jobs) >= 3:
