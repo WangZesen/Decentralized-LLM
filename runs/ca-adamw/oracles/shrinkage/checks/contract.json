@@ -1,0 +1,56 @@
+{
+  "claim_id": "CA_SHRINKAGE_PROJECTION",
+  "mathematics": {
+    "assertion_tested": "For all 576 sampled cap, floor and coordinate cases, the mean reaches the nearest feasible point and attains minimum squared norm among assignments on all 81 signed-box faces.",
+    "coefficient_domain": "FP64 with tolerances 5e-8 for the worker sum and 2e-7 for squared norm",
+    "conventions": "Four signed worker directions, common coordinate target and minimum-variance tie break.",
+    "inputs": [
+      "64 coordinates per cap and floor, with zero and partially zero directions"
+    ],
+    "bounds": {
+      "caps": [
+        1,
+        1.681792830507429,
+        2.8284271247461903
+      ],
+      "floors": [
+        "one",
+        "reciprocal",
+        "zero"
+      ],
+      "cases": 576,
+      "faces": 81
+    },
+    "non_claims": [
+      "Finite sampling does not establish a bound on downstream validation loss."
+    ]
+  },
+  "execution_artifacts": [
+    "tests/test_ca_oracles.py",
+    "tests/conftest.py",
+    "src/decentralized_llm/algorithms/ca_oracles.py"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "torch",
+      "version": "2.14.0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.3"
+    },
+    {
+      "name": "pytest",
+      "version": "9.1.1"
+    }
+  ],
+  "randomness": {
+    "used": true,
+    "generator": "NumPy default_rng",
+    "seed": 4307
+  }
+}

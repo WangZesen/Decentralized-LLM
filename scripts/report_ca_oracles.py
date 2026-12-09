@@ -124,7 +124,7 @@ def audit(root: Path, out: Path, stages: list[str]):
     return manifests
 
 
-def effect(comparator: np.ndarray, candidate_losses: np.ndarray, primary: bool):
+def effect(comparator: np.ndarray, candidate_losses: np.ndarray, primary: bool, *, family_size: int = 8):
     mask = np.isfinite(comparator) & np.isfinite(candidate_losses)
     d = (comparator - candidate_losses)[mask]
     n = len(d)
@@ -148,7 +148,7 @@ def effect(comparator: np.ndarray, candidate_losses: np.ndarray, primary: bool):
         half = se * float(student.ppf(0.975, n - 1))
         row.update(lo=mean - half, hi=mean + half)
         if primary:
-            half = se * float(student.ppf(1 - 0.05 / (2 * 8), n - 1))
+            half = se * float(student.ppf(1 - 0.05 / (2 * family_size), n - 1))
             row.update(simultaneous_lo=mean - half, simultaneous_hi=mean + half)
     return row
 
