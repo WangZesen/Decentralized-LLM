@@ -138,7 +138,7 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str
 
 
 def test_teacher_against_separate_single_model_backwards(tiny_config: Config):
-    from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
+    from decentralized_llm.execution.oracle_teacher import OracleTeacher
     from decentralized_llm.models.llama import token_losses
 
     cfg = recipe(tiny_config, "projection")
@@ -198,11 +198,11 @@ def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_
 
 @pytest.mark.cuda
 def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config):
-    from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
     from decentralized_llm.data.sampling import BatchSpec
     from decentralized_llm.execution.cuda.capture import CapturedUpdate
     from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
     from decentralized_llm.execution.native import TrainingExecution
+    from decentralized_llm.execution.oracle_teacher import OracleTeacher
 
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")

@@ -9,10 +9,10 @@ from decentralized_llm.algorithms.packed_adamw import PackedAdamW
 from decentralized_llm.algorithms.packed_muon import PackedMuonAdamW
 from decentralized_llm.algorithms.schedules import learning_rates, set_learning_rates
 from decentralized_llm.backends.api import Runtime
-from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
 from decentralized_llm.config import Config
 from decentralized_llm.data.sampling import NextBatch
 from decentralized_llm.execution.native import TrainingExecution, build_execution
+from decentralized_llm.execution.oracle_teacher import OracleTeacher
 from decentralized_llm.models.initialization import initialize_model
 from decentralized_llm.models.llama import Llama
 from decentralized_llm.models.packed import PackedLlama

@@ -5,10 +5,10 @@ from collections.abc import Callable
 
 import torch
 
-from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
 from decentralized_llm.config import Config
 from decentralized_llm.data.sampling import NextBatch
 from decentralized_llm.execution.native import TrainingExecution
+from decentralized_llm.execution.oracle_teacher import OracleTeacher
 from decentralized_llm.models.packed import PackedLlama
 from decentralized_llm.runtime import preserve_rng
 
