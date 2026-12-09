@@ -76,6 +76,10 @@ def audit(root: Path, out: Path, stages: list[str]):
         path = trial / o["attempt"]
         if row["values"].get("ca_oracle") == "projection" and o["status"] == "complete":
             read_diagnostics(path / "oracle-diagnostics.json", row["vocab"])
+        if row["values"].get("ca_oracle") == "sync" and o["status"] == "complete":
+            epochs = [json.loads(line) for line in (path / "metrics.jsonl").read_text().splitlines()]
+            assert [e["epoch"] for e in epochs] == list(range(1, 41))
+            assert all(e["consensus_error"] == 0 for e in epochs)
         files = [
             trial / "outcome.json",
             path / "config.yaml",
