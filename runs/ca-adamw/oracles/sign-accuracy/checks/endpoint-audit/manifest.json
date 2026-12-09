@@ -1,0 +1,168 @@
+{
+  "schema_version": 2,
+  "claim_id": "CA_SIGN_ACCURACY",
+  "repository": {
+    "commit": "9852b53a3635d287f52daf75126acd8f9b0ab663",
+    "dirty": false
+  },
+  "command": [
+    ".venv-x86_64/bin/python",
+    "runs/ca-adamw/oracles/sign-accuracy/checks/raw_endpoints.py"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "runner-python",
+        "version": "3.9.25"
+      },
+      {
+        "name": "Python",
+        "version": "3.14.5"
+      },
+      {
+        "name": "SciPy",
+        "version": "1.18.1"
+      },
+      {
+        "name": "NumPy",
+        "version": "2.5.3"
+      }
+    ],
+    "hardware": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+  },
+  "mathematics": {
+    "assertion_tested": "Check the 1,384 planned trial outcomes against the full validation records. Verify 20 primary contrasts and paired simultaneous intervals, 72 retained-gain comparisons, 96 simultaneous one-sided bounds and 12 supported grid thresholds.",
+    "coefficient_domain": "FP64 paired Student and Fieller calculations",
+    "conventions": "Gains are ordinary minus candidate loss on the same seeds. Accuracy thresholds use Bonferroni across 96 bounds.",
+    "inputs": [
+      "Eight accuracy levels, two vocabularies and two topologies, 16 or 32 matched seeds."
+    ],
+    "bounds": {
+      "planned_trials": 1384,
+      "primary_family": 20,
+      "threshold_family": 96
+    },
+    "non_claims": [
+      "Inference concerns these full-budget packed C4 cells and the specified sign corruption."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-12-09T23:52:00.248629+00:00",
+    "runtime_seconds": 3.127068,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 300.0,
+    "max_output_bytes": 1048576,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": null,
+      "max_threads": 1
+    },
+    "missing_results": [],
+    "invalid_results": []
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/sign-accuracy/checks/raw_endpoints.py",
+    "scripts/report_ca_accuracy.py",
+    "scripts/ca_accuracy_study.py",
+    "runs/ca-adamw/oracles/sign-accuracy/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/primary.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/curves.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/votes.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/threshold-bounds.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/thresholds.csv",
+    "runs/ca-adamw/oracles/sign-accuracy/data/trial-ledger.csv"
+  ],
+  "input_artifacts": [
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/checks/raw_endpoints.py",
+      "sha256": "c5f44578394e5bbf91fd9849d9a60bc45efa502b2320a1bea759390bd369cf8f",
+      "sha256_after": "c5f44578394e5bbf91fd9849d9a60bc45efa502b2320a1bea759390bd369cf8f"
+    },
+    {
+      "path": "scripts/report_ca_accuracy.py",
+      "sha256": "c22029ac25a46429335d4da6b63947f840e947f08ab769966607ee31f06939d8",
+      "sha256_after": "c22029ac25a46429335d4da6b63947f840e947f08ab769966607ee31f06939d8"
+    },
+    {
+      "path": "scripts/ca_accuracy_study.py",
+      "sha256": "00bad73c8d6693f3e869421b09aa6898daa5c93b517e68bb767c2c1c76005ca5",
+      "sha256_after": "00bad73c8d6693f3e869421b09aa6898daa5c93b517e68bb767c2c1c76005ca5"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/data/paired-seeds.csv",
+      "sha256": "23ad0e23470cb14478ce4d921eef056aefb6fc633fb59b180adff8b58ef1018b",
+      "sha256_after": "23ad0e23470cb14478ce4d921eef056aefb6fc633fb59b180adff8b58ef1018b"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/data/primary.csv",
+      "sha256": "ee5722b85ba2dd40166184442dd746cb58efabaaf776b569a9477b01bcc46a77",
+      "sha256_after": "ee5722b85ba2dd40166184442dd746cb58efabaaf776b569a9477b01bcc46a77"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/data/curves.csv",
+      "sha256": "01122b364ecc64dc043663e7f3766b0c1e46d63f9802199e6ad7172f8f1c2db7",
+      "sha256_after": "01122b364ecc64dc043663e7f3766b0c1e46d63f9802199e6ad7172f8f1c2db7"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/data/votes.csv",
+      "sha256": "33c51f38d4fe37aaab10279fb74a7e31da3e9d39f656b9d3628fd254197ecafc",
+      "sha256_after": "33c51f38d4fe37aaab10279fb74a7e31da3e9d39f656b9d3628fd254197ecafc"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/data/threshold-bounds.csv",
+      "sha256": "493f7c190f1425f886faf1ede62aab063e01b1e1cf2251096288f4cc5ae60f62",
+      "sha256_after": "493f7c190f1425f886faf1ede62aab063e01b1e1cf2251096288f4cc5ae60f62"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/data/thresholds.csv",
+      "sha256": "8932e4188d39694cc46f06047956c11c721936f917833dc2d3ed3517db5d1aac",
+      "sha256_after": "8932e4188d39694cc46f06047956c11c721936f917833dc2d3ed3517db5d1aac"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/data/trial-ledger.csv",
+      "sha256": "88ca50ee14a7420acd80d1a75b68f002747e6418bf81474de9f67111b3bd3d31",
+      "sha256_after": "88ca50ee14a7420acd80d1a75b68f002747e6418bf81474de9f67111b3bd3d31"
+    }
+  ],
+  "output_directory": "runs/ca-adamw/oracles/sign-accuracy/checks/endpoint-audit",
+  "declared_results": [],
+  "outputs": [
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/checks/endpoint-audit/stdout.txt",
+      "sha256": "1fd96a5f5be2df258b76b909707a139349575208c95a8549730c8dc395f5389a",
+      "kind": "log"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/sign-accuracy/checks/endpoint-audit/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "log"
+    }
+  ],
+  "checks": [
+    {
+      "check": "input hashes unchanged",
+      "passed": true
+    },
+    {
+      "check": "process exited successfully within enforced limits",
+      "passed": true
+    },
+    {
+      "check": "declared result files are present and regular",
+      "passed": true
+    }
+  ],
+  "result": "Run completed; mathematical assertion requires interpretation and review.",
+  "residual_risks": [
+    "Command success does not establish the mathematical interpretation.",
+    "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+    "The thread cap uses conventional environment variables; a child program may ignore them."
+  ]
+}

@@ -1,0 +1,1 @@
+Verified 1,384 raw trial outcomes, 20 primary contrasts and simultaneous intervals, 72 retention comparisons, 96 simultaneous threshold bounds and 12 grid thresholds.

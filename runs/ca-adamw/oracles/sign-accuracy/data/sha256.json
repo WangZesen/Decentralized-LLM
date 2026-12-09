@@ -1,0 +1,20 @@
+{
+  "checks/contract.json": "f9157a493378880e9346819e7466f19a5b5a1d29b37ee98e797c6eb01ec91f2d",
+  "checks/endpoint-audit/manifest.json": "6221391315e35e6e60e0dabd5e5f445cbe7b86e1a2510dde4948284fed60e1b8",
+  "checks/endpoint-audit/stdout.txt": "1fd96a5f5be2df258b76b909707a139349575208c95a8549730c8dc395f5389a",
+  "checks/raw_endpoints.py": "c5f44578394e5bbf91fd9849d9a60bc45efa502b2320a1bea759390bd369cf8f",
+  "checks/regression.json": "7c5b4145ea5bd7dfecbacfa3ca8ef55bdad5f2a968ae569f597e4e2759aecfe1",
+  "data/curves.csv": "01122b364ecc64dc043663e7f3766b0c1e46d63f9802199e6ad7172f8f1c2db7",
+  "data/decomposition.csv": "709cf7ea122800baeb2cc816ac2e86f9ca37802d0520cb3c7661445d0414669f",
+  "data/geometry.csv": "919c21d42c68b02008832601751dc2d7d462c188291f0b420fb0d78fe6a9bc50",
+  "data/inputs.json": "66af2df558478ec8f759704ac464e99988ab419a4e7ceaaa8c1b76ef8d0c68eb",
+  "data/paired-seeds.csv": "23ad0e23470cb14478ce4d921eef056aefb6fc633fb59b180adff8b58ef1018b",
+  "data/primary.csv": "ee5722b85ba2dd40166184442dd746cb58efabaaf776b569a9477b01bcc46a77",
+  "data/slurm-jobs.csv": "997f6845d56a14bc6164278eb720f4282c2f5a2a5bb4a156daa005c1cc797b67",
+  "data/threshold-bounds.csv": "493f7c190f1425f886faf1ede62aab063e01b1e1cf2251096288f4cc5ae60f62",
+  "data/thresholds.csv": "8932e4188d39694cc46f06047956c11c721936f917833dc2d3ed3517db5d1aac",
+  "data/trial-ledger.csv": "88ca50ee14a7420acd80d1a75b68f002747e6418bf81474de9f67111b3bd3d31",
+  "data/votes.csv": "33c51f38d4fe37aaab10279fb74a7e31da3e9d39f656b9d3628fd254197ecafc",
+  "figures/loss-curves-detail.svg": "20cf76123bed7cbfcb20736914dea2e67da014f8101e08cbdd3c8df87b587f10",
+  "figures/loss-curves.svg": "b19a340881e6d1f82556b499ef39328d145da65f8912909c19e917117609e64b"
+}
