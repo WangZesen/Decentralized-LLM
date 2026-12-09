@@ -61,7 +61,18 @@ class OracleState:
         return out
 
     @torch.no_grad()
-    def step(self, ca: CommunicationState, x, mixed, g, m, v, lr: float, step: int, teacher):
+    def step(
+        self,
+        ca: CommunicationState,
+        x: torch.Tensor,
+        mixed: torch.Tensor,
+        g: torch.Tensor,
+        m: torch.Tensor,
+        v: torch.Tensor,
+        lr: float,
+        step: int,
+        teacher: torch.Tensor | None,
+    ):
         cfg = ca.cfg
         active = step >= cfg.ca_warmup_steps and float(ca.previous_lr) > 0
         if self.mode == "projection" and (teacher is None or not torch.isfinite(teacher).all()):
@@ -79,11 +90,12 @@ class OracleState:
         denom = (v / b2).sqrt() + cfg.eps
         d = (m / b1) / denom
         source = teacher if self.mode == "projection" else gbar
+        assert source is not None
         self.shared_v.mul_(cfg.beta2).addcmul_(source, source, value=1 - cfg.beta2)
         shared = (self.shared_v / b2).sqrt() + cfg.eps
         z = d
         if self.mode == "projection":
-            assert self.teacher_m is not None and self.diagnostics is not None
+            assert teacher is not None and self.teacher_m is not None and self.diagnostics is not None
             self.teacher_m.lerp_(teacher, 1 - cfg.beta1)
             target = self.teacher_m / b1 / shared
             estimate = ca.observe(x, mixed, step) * d
@@ -105,13 +117,12 @@ class OracleState:
             if lr > 0:
                 ca.u.lerp_(z.square(), 1 - cfg.ca_beta3)
         elif active and self.mode != "sync":
-            ratio = (
-                old_scale
-                if old_scale is not None
-                else ((v.mean(0) / b2).sqrt() + cfg.eps) / shared
-                if self.mode == "pooled"
-                else denom / shared
-            )
+            if old_scale is not None:
+                ratio = old_scale
+            elif self.mode == "pooled":
+                ratio = ((v.mean(0) / b2).sqrt() + cfg.eps) / shared
+            else:
+                ratio = denom / shared
             if self.mode != "unrestricted":
                 ratio = ratio.clamp(1, math.sqrt(len(x)))
             z = d * ratio.pow(cfg.ca_gamma)

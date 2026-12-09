@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from statistics import mean
 
@@ -21,6 +21,7 @@ ACCOUNT = "naiss2026-4-1026-gpu"
 CELLS = [(v, t) for v in (8192, 32000) for t in ("cmp", "ring")]
 STAGES = ("shadow", "repeatability", "screen", "boundary", "betas", "memory", "finalists", "holdout")
 type Row = dict
+type StageBuilder = Callable[[Path, str], list[Row]]
 
 
 def write(path: Path, obj: object):
@@ -208,7 +209,16 @@ def prepare(root: Path, revision: str, *, research_note: Path | None = None) -> 
     )
 
 
-def submit(root: Path, stage: str, count: int, cap: int, *, build_rows=study_rows, prefix="ca", walltime="00:20:00"):
+def submit(
+    root: Path,
+    stage: str,
+    count: int,
+    cap: int,
+    *,
+    build_rows: StageBuilder = study_rows,
+    prefix: str = "ca",
+    walltime: str = "00:20:00",
+):
     manifests = root / "manifests"
     path = manifests / f"{stage}.json"
     rows = build_rows(root, stage)
@@ -250,7 +260,16 @@ def submit(root: Path, stage: str, count: int, cap: int, *, build_rows=study_row
     print(stage, job, len(pending), "trials", len(groups), "array tasks", flush=True)
 
 
-def drive(root: Path, count: int, cap: int, *, stages=STAGES, build_rows=study_rows, prefix="ca", walltime="00:20:00"):
+def drive(
+    root: Path,
+    count: int,
+    cap: int,
+    *,
+    stages: Sequence[str] = STAGES,
+    build_rows: StageBuilder = study_rows,
+    prefix: str = "ca",
+    walltime: str = "00:20:00",
+):
     """Advance only after authoritative trial outcomes or terminal Slurm states."""
     with (root / ".controller.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

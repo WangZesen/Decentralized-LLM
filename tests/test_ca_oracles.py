@@ -2,6 +2,7 @@
 
 import copy
 import itertools
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -10,13 +11,14 @@ import torch
 from decentralized_llm.algorithms.ca_oracles import project
 from decentralized_llm.algorithms.packed_adamw import PackedAdamW
 from decentralized_llm.config import Config
+from decentralized_llm.data.cache import TokenCache
 from decentralized_llm.models.initialization import initialize_model
 from decentralized_llm.models.packed import PackedLlama
 
 MODES = ("pooled_lag", "pooled", "worker", "unrestricted", "projection", "sync")
 
 
-def recipe(base, mode):
+def recipe(base: Config, mode: str):
     raw = base.model_dump(mode="json")
     raw["runtime"]["training_backend"] = "packed"
     raw["distributed"].update(mode="decentralized", scheme="awc", topology="one_peer_ring", gpus_per_node=4)
@@ -51,7 +53,7 @@ def test_projection_against_box_faces():
 
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.cuda)])
-def test_oracle_equations_and_resume(tiny_config, mode, device):
+def test_oracle_equations_and_resume(tiny_config: Config, mode: str, device: str):
     if device == "cuda" and not torch.cuda.is_available():
         pytest.skip("CUDA required")
     cfg = recipe(tiny_config, mode)
@@ -88,6 +90,7 @@ def test_oracle_equations_and_resume(tiny_config, mode, device):
         if mode == "sync":
             g = g.mean(0).expand_as(g)
         active = t >= 2 and prev > 0
+        ratio = None
         if mode == "pooled_lag" and active:
             ratio = ((v.mean(0) / (1 - c.beta2**t)).sqrt() + c.eps) / ((s / (1 - c.beta2**t)).sqrt() + c.eps)
         m = c.beta1 * m + (1 - c.beta1) * g
@@ -109,10 +112,11 @@ def test_oracle_equations_and_resume(tiny_config, mode, device):
                 ratio = ((v.mean(0) / b2).sqrt() + c.eps) / ds
             if mode == "worker":
                 ratio = denom / ds
+            assert ratio is not None
             z = d * ratio.clamp(1, 2.0)
         peers = [(j + (1 if (j + t) % 2 == 0 else -1)) % 4 for j in range(4)]
         x = (x + x[peers]) * 0.5 * (1 - lr * decay) - lr * z
-        if device == "cuda":
+        if not isinstance(opt, PackedAdamW):
             opt.lr.fill_(lr)
             opt.step(torch.ones(4, device=device), teacher.float().to(device) if mode == "projection" else None)
             opt.inspect(t + 1)
@@ -121,11 +125,119 @@ def test_oracle_equations_and_resume(tiny_config, mode, device):
                 group["lr"] = lr
             opt.clip_grad_norm_(0.5)
             opt.step_awc("one_peer_ring", t, teacher.float() if mode == "projection" else None)
+        assert opt.ca is not None and opt.ca.oracle is not None
         for e in model.layout:
             idx = slice(e.start, e.start + e.numel)
             torch.testing.assert_close(model.parameter_storage[:, idx].cpu().double(), x[:, idx], atol=5e-6, rtol=1e-4)
             torch.testing.assert_close(opt.ca.oracle.shared_v[idx].cpu().double(), s[idx], atol=1e-9, rtol=1e-4)
         prev = lr
     if mode == "projection":
+        assert opt.ca is not None and opt.ca.oracle is not None and opt.ca.oracle.diagnostics is not None
         counts = opt.ca.oracle.diagnostics[:, :, 4].sum().item()
         assert counts == 7 * model.local_parameter_count
+
+
+def test_teacher_against_separate_single_model_backwards(tiny_config: Config):
+    from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
+    from decentralized_llm.models.llama import token_losses
+
+    cfg = recipe(tiny_config, "projection")
+    canonical = initialize_model(cfg)
+    student = PackedLlama(cfg.model, 4, canonical=canonical)
+    rng = torch.Generator().manual_seed(307)
+    student.parameter_storage.add_(torch.randn(student.parameter_storage.shape, generator=rng) * 0.02)
+    student.copy_average_to(canonical)
+    teacher = OracleTeacher(student, cfg, torch.device("cpu"))
+    teacher.begin()
+    x, y = [torch.randint(cfg.model.vocab_size, (4, 3, 4), generator=rng) for _ in range(2)]
+    for micro in (slice(0, 1), slice(1, 3)):
+        teacher.backward(x[:, micro], y[:, micro], 12)
+    actual, valid = teacher.finish()
+    expected = torch.zeros_like(student.parameter_storage)
+    for i in range(4):
+        canonical.zero_grad(set_to_none=True)
+        token_losses(canonical(x[i]), y[i]).mean().backward()
+        norm = torch.nn.utils.clip_grad_norm_(canonical.parameters(), 0.5)
+        assert norm > 0.5
+        for e in student.layout:
+            grad = canonical.get_parameter(e.name).grad
+            assert grad is not None
+            expected[i, e.start : e.start + e.numel].copy_(grad.flatten())
+    assert valid
+    torch.testing.assert_close(actual, expected.mean(0), atol=2e-7, rtol=2e-5)
+    teacher.losses[0] = float("nan")
+    assert not teacher.finish()[1]
+
+
+def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_path: Path):
+    import json
+
+    from decentralized_llm.training.loop import train
+
+    cfg = recipe(tiny_config, "projection")
+    cfg.training.tokens_per_parameters = 0.5
+    cfg.training.epoch_tokens_per_parameters = 0.25
+    full = train(cfg)
+    initial = cfg.runtime.output_dir
+    cfg.runtime.output_dir = tmp_path / "interrupted"
+    train(cfg, stop_after_steps=3)
+    checkpoint = cfg.runtime.output_dir / "step-00000003"
+    cfg.runtime.output_dir = tmp_path / "resumed"
+    resumed = train(cfg, checkpoint)
+    assert resumed["validation"]["loss"] == full["validation"]["loss"]
+    states = [torch.load(p / "final/packed.pt", weights_only=False) for p in (initial, cfg.runtime.output_dir)]
+    assert torch.equal(states[0]["model"]["parameter_storage"], states[1]["model"]["parameter_storage"])
+    assert "oracle_teacher_m" in states[0]["optimizer"]["ca"]
+    for key, tensor in states[0]["optimizer"]["ca"].items():
+        if isinstance(tensor, torch.Tensor):
+            assert torch.equal(tensor, states[1]["optimizer"]["ca"][key])
+    diag = [json.loads((p / "oracle-diagnostics.json").read_text()) for p in (initial, cfg.runtime.output_dir)]
+    assert diag[0] == diag[1]
+    assert np.asarray(diag[0]["sums"])[:, :, 4].sum() == full["step"] * cfg.model.parameter_count
+
+
+@pytest.mark.cuda
+def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config):
+    from decentralized_llm.backends.packed.oracle_teacher import OracleTeacher
+    from decentralized_llm.data.sampling import BatchSpec
+    from decentralized_llm.execution.cuda.capture import CapturedUpdate
+    from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
+    from decentralized_llm.execution.native import TrainingExecution
+
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA required")
+    cfg = recipe(tiny_config, "projection")
+    cfg.runtime.device, cfg.runtime.amp, cfg.runtime.deterministic = "cuda", True, False
+    device = torch.device("cuda")
+    student = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg)).to(device)
+    teacher = OracleTeacher(student, cfg, device)
+    opt = ArenaAdamW(student, cfg)
+    execution = TrainingExecution(student, cfg, device)
+    capture = CapturedUpdate(student, opt, execution, cfg, device, teacher)
+    capture.prepare()
+    reference = OracleTeacher(student, cfg, device)
+    moment = torch.zeros_like(student.parameter_storage[0])
+    rng = torch.Generator(device=device).manual_seed(307)
+    for step in range(5):
+        if step == 3:
+            saved = copy.deepcopy(opt.state_dict())
+            opt = ArenaAdamW(student, cfg)
+            opt.load_state_dict(saved)
+            capture = CapturedUpdate(student, opt, execution, cfg, device, teacher)
+            capture.prepare()
+            assert opt.ca is not None
+            for key, tensor in opt.ca.tensors().items():
+                assert torch.equal(tensor, saved["ca"][key])
+        x, y = [torch.randint(cfg.model.vocab_size, (8, 4), generator=rng, device=device) for _ in range(2)]
+        reference.begin()
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            local_x, local_y = [v.reshape(2, 4, 4).transpose(0, 1).contiguous() for v in (x, y)]
+            reference.backward(local_x, local_y, 8)
+        gradient, valid = reference.finish()
+        assert valid
+        moment.lerp_(gradient, 1 - cfg.optimizer.beta1)
+        spec = BatchSpec(step * 8, (step + 1) * 8, np.empty(0, dtype=np.int64))
+        capture.execute(iter([((x, y), spec)]).__next__, lambda: None, spec.start, spec.stop, 0.01)
+        opt.inspect(step + 1)
+        assert opt.ca is not None and opt.ca.oracle is not None and opt.ca.oracle.teacher_m is not None
+        torch.testing.assert_close(opt.ca.oracle.teacher_m, moment, atol=2e-6, rtol=2e-4)

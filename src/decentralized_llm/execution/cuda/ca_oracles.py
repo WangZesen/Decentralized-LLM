@@ -88,16 +88,17 @@ def _oracle_step(
             upper = tl.maximum(d, cap * d)
             low_mean = tl.sum(lower, 0) / N
             high_mean = tl.sum(upper, 0) / N
+            # Triton types min/max reductions as a tensor-or-index-tuple union. These calls return values.
             left = tl.min(tl.where(w[:, None] < N, lower, float("inf")), 0)
             right = tl.max(tl.where(w[:, None] < N, upper, -float("inf")), 0)
             nearest = tl.minimum(high_mean, tl.maximum(low_mean, target))
             for _ in range(32):
-                mid = (left + right) * 0.5
-                bounded = tl.minimum(upper, tl.maximum(lower, mid[None, :]))
+                mid = (left + right) * 0.5  # pyright: ignore[reportOperatorIssue]
+                bounded = tl.minimum(upper, tl.maximum(lower, mid[None, :]))  # pyright: ignore[reportArgumentType]
                 increase = tl.sum(bounded, 0) / N < nearest
                 left = tl.where(increase, mid, left)
                 right = tl.where(increase, right, mid)
-            z = tl.minimum(upper, tl.maximum(lower, ((left + right) * 0.5)[None, :]))
+            z = tl.minimum(upper, tl.maximum(lower, ((left + right) * 0.5)[None, :]))  # pyright: ignore[reportArgumentType, reportOperatorIssue]
             z = tl.where(
                 target[None, :] <= low_mean[None, :], lower, tl.where(target[None, :] >= high_mean[None, :], upper, z)
             )
@@ -115,7 +116,7 @@ def _oracle_step(
             ca_err = tl.sum(est, 0) / N - target
             proj_err = tl.sum(z, 0) / N - target
             outside = (target < low_mean) | (target > high_mean)
-            xc = x - tl.sum(x, 0)[None, :] / N
+            xc = x - tl.sum(x, 0)[None, :] / N  # pyright: ignore[reportArgumentType]
             dis = tl.sum(tl.where(w[:, None] < N, xc * xc, 0.0), 0) / N
             phase = tl.where(step < WARM_END, 0, tl.where(step >= LATE, 2, 1))
             dst = DIAG + (phase * GROUPS + tl.load(IDS + block)) * 6

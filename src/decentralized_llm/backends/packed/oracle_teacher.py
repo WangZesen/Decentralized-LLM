@@ -27,7 +27,7 @@ class OracleTeacher:
         self.model.zero_grad(set_to_none=True)
         self.losses.zero_()
 
-    def backward(self, x, y, denominator):
+    def backward(self, x: torch.Tensor, y: torch.Tensor, denominator: float):
         losses = self.execution(x, y) / denominator
         losses.sum().backward()
         self.losses.add_(losses.detach())

@@ -12,12 +12,12 @@ ARMS = ("estimated", "pooled_lag", "pooled", "worker", "unrestricted", "projecti
 STAGES = ("pilot", "screen", "finalists", "holdout")
 
 
-def file_hash(path):
+def file_hash(path: Path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def freeze_inputs(root, revision):
+def freeze_inputs(root: Path, revision: str):
     runs = root.parents[1]
     prepare(root, revision, research_note=runs / "ca-adamw/CA-AdamW_Research_Note.pdf")
     selected = runs / "ca-adamw/results/selected-recipes.json"
@@ -55,26 +55,26 @@ def freeze_inputs(root, revision):
     write(path, inputs)
 
 
-def seeds(vocab, topo):
+def seeds(vocab: int, topo: str):
     return range(53, 85 if (vocab, topo) == (8192, "ring") else 69)
 
 
-def contenders(root, stage, vocab, topo, arm):
+def contenders(root: Path, stage: str, vocab: int, topo: str, arm: str):
     rows = read(root / "manifests" / f"{stage}.json")
     return [
         r for r in rows if (r["vocab"], r["topology"], r["values"].get("ca_oracle", "estimated")) == (vocab, topo, arm)
     ]
 
 
-def selected(root, vocab, topo, arm):
+def selected(root: Path, vocab: int, topo: str, arm: str):
     return ranked(root, contenders(root, "finalists", vocab, topo, arm), [42, 43, 44])[0]
 
 
-def rows_for(root, stage):
+def rows_for(root: Path, stage: str):
     inputs = read(root / "oracle-inputs.json")["recipes"]
     unique = {}
 
-    def add(vocab, topo, recipe, seed):
+    def add(vocab: int, topo: str, recipe: dict, seed: int):
         row = candidate(vocab, "cmp" if recipe.get("ca_oracle") == "sync" else topo, recipe, seed)
         unique[row["id"]] = row
 
