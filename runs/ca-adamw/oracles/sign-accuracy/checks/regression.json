@@ -1,0 +1,78 @@
+{
+  "account": "naiss2026-4-1026-gpu",
+  "runs": [
+    {
+      "job": "6425355",
+      "test_suite": "CPU and GH200 correction and oracle tests",
+      "counts": {
+        "failed": 1,
+        "passed": 100
+      },
+      "log_sha256": "b9b6dcc07e8a54a4c81120a04787d2199dd81fbac43ae657b3b5a77a220a3ecb"
+    },
+    {
+      "job": "6425367",
+      "test_suite": "CPU and GH200 correction and oracle tests",
+      "counts": {
+        "passed": 101
+      },
+      "log_sha256": "3d62123dfcc43cde2f462385f3c4333c1b7ab91d463c4e6ed3f4e936b37c6f32"
+    },
+    {
+      "job": "6425379",
+      "test_suite": "CPU and GH200 correction and oracle tests",
+      "counts": {
+        "passed": 101
+      },
+      "log_sha256": "07fbd61d65d4eba011ce09117c202d4facdf5febae7f0a2d35aa1603113a5cde"
+    },
+    {
+      "job": "6425368_0",
+      "test_suite": "CPU regression shard 0 of 0\u20133",
+      "counts": {
+        "passed": 236,
+        "deselected": 38
+      },
+      "log_sha256": "0c99b0f11f2586148576a44054ab6193dbc78ea6ceb90c929b4c7d31f6360dd7"
+    },
+    {
+      "job": "6425368_1",
+      "test_suite": "CPU regression shard 1 of 0\u20133",
+      "counts": {
+        "passed": 311,
+        "skipped": 1,
+        "deselected": 22
+      },
+      "log_sha256": "2c669680fd3e74bd7e88bceff5ec20e49b355dd0d8e480d4f6de64dfaae83663"
+    },
+    {
+      "job": "6425368_2",
+      "test_suite": "CPU regression shard 2 of 0\u20133",
+      "counts": {
+        "passed": 586,
+        "skipped": 2,
+        "deselected": 37
+      },
+      "log_sha256": "5ccaf80fb8c2b224e363253cb75e30cdd97a8b5035bd83c2838c4ee7f7719622"
+    },
+    {
+      "job": "6425368_3",
+      "test_suite": "CPU regression shard 3 of 0\u20133",
+      "counts": {
+        "failed": 1,
+        "passed": 402,
+        "deselected": 53
+      },
+      "log_sha256": "12f9c93abda10f927ea1fd7bb9583728bea7f8dd3d80d71c4999d95342f7e435"
+    },
+    {
+      "job": "6425506_3",
+      "test_suite": "CPU regression shard 3 of 0\u20133",
+      "counts": {
+        "passed": 403,
+        "deselected": 53
+      },
+      "log_sha256": "718d5e57d2fdfa73290100fa4c0d3977b3f2b9ff9f9dbbce3499fe4501bfe15b"
+    }
+  ]
+}
