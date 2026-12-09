@@ -1,0 +1,46 @@
+--- a/src/decentralized_llm/execution/cuda/packed_optimizer.py
++++ b/src/decentralized_llm/execution/cuda/packed_optimizer.py
+@@ -122,6 +122,8 @@
+     ENERGIES=None,
+     LAYER_SCALE=None,
+     LAYER_IDS=None,
++    BOUND_COUNTS=None,
++    CAP: tl.constexpr = 1.0,
+ ):
+     if tl.load(FINITE) != 0:
+         block, worker = tl.program_id(0), tl.program_id(1)
+@@ -158,6 +160,17 @@
+                     factor = (k + (1.0 - k) * ratio) / (k + (1.0 / N - k) * ratio)
+                     active = (prev_lr > 0) & (tl.load(STEP) >= WARMUP)
+                     a = tl.where(active, libdevice.pow(factor, STRENGTH / 2.0), 1.0)
++                    if BOUND_COUNTS is not None and not PREVIEW:
++                        # One writer per (worker, block). Training with a zero LR moves no weights.
++                        moves = tl.load(LR) > 0
++                        eligible = (i < size) & active & moves
++                        pos = BOUND_COUNTS + (worker * tl.num_programs(0) + block) * 6
++                        tl.store(pos, tl.load(pos) + tl.sum(eligible.to(tl.int32), 0))
++                        tl.store(pos + 1, tl.load(pos + 1) + tl.sum((eligible & (a == 1.0)).to(tl.int32), 0))
++                        tl.store(pos + 2, tl.load(pos + 2) + tl.sum((eligible & (a == CAP)).to(tl.int32), 0))
++                        tl.store(pos + 3, tl.load(pos + 3) + tl.sum((eligible & (ratio == 0.0)).to(tl.int32), 0))
++                        tl.store(pos + 4, tl.load(pos + 4) + tl.sum((eligible & (ratio == 1.0)).to(tl.int32), 0))
++                        tl.store(pos + 5, tl.load(pos + 5) + tl.where(moves & ~active, size, 0))
+             direction = (tl.load(COEF + 3) * m) / denominator
+             applied = a * direction
+             if PREVIEW:
+@@ -282,6 +295,7 @@
+             for offset in range(0, entry.numel, self.block)
+         ]
+         self.descriptors = torch.tensor(desc, dtype=torch.int64, device=self.arena.device)
++        self.bound_counts = torch.zeros((self.workers, len(desc), 6), dtype=torch.int64, device=self.arena.device)
+         self.layer_ranges = []
+         self.layer_energies = self.layer_scales = self.layer_ids = None
+         if self.ca and config.optimizer.ca_granularity == "layer":
+@@ -444,6 +458,8 @@
+         if self.ca is not None:
+             ca_args.update(
+                 MIXED=self.scratch if self.workers > 1 else self.arena,
++                BOUND_COUNTS=self.bound_counts,
++                CAP=self.workers ** (cfg.ca_gamma / 2),
+                 Q=self.ca.q,
+                 U=self.ca.u,
+                 PREV_LR=self.ca.previous_lr,
