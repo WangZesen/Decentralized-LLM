@@ -294,7 +294,7 @@ def analyze(root: Path, data: Path, ledger: dict, geom: dict):
     return curves
 
 
-def plot(folder: Path, curves: list[dict]):
+def plot(folder: Path, curves: list[dict], *, zoom: bool):
     folder.mkdir(exist_ok=True)
     fig, axes = plt.subplots(2, 2, figsize=(9, 6.6), layout="constrained", sharex=True, sharey="row")
     for row, v in enumerate((8192, 32000)):
@@ -304,7 +304,9 @@ def plot(folder: Path, curves: list[dict]):
                 sample = [
                     r
                     for r in curves
-                    if (r["vocab"], r["topology"], r["source"]) == (v, t, source) and r["mean_gain"] is not None
+                    if (r["vocab"], r["topology"], r["source"]) == (v, t, source)
+                    and r["mean_gain"] is not None
+                    and (not zoom or r["p"] >= 0.5)
                 ]
                 x = [r["p"] for r in sample]
                 ax.plot(
@@ -324,16 +326,23 @@ def plot(folder: Path, curves: list[dict]):
                     color=METHOD_COLORS[t],
                     alpha=0.10,
                 )
+            if zoom:
+                ax.set_xticks([0.5, 0.625, 0.75, 0.875, 0.95, 1.0], ["50", "62.5", "75", "87.5", "95", "100"])
+            else:
+                ax.set_yscale("symlog", linthresh=0.025, linscale=1.2)
+                ax.set_xticks([0.0, 0.25, 0.5, 0.75, 1.0], ["0", "25", "50", "75", "100"])
             ax.axhline(0, color="0.35", lw=0.8)
             ax.set_title(f"{v:,} · {METHOD_LABELS[t]}")
             ax.grid(axis="y", alpha=0.22)
             if col == 0:
                 ax.set_ylabel("Gain over ordinary AdamW\n(nats/token)")
             if row == 1:
-                ax.set_xlabel("Probability of the correct sign")
+                ax.set_xlabel("Teacher-sign accuracy (%)")
     axes[0, 0].legend(frameon=False)
-    fig.suptitle("Sign accuracy and coordination · paired 95% intervals")
-    save_figure(fig, folder / "loss-curves.svg")
+    fig.suptitle(
+        ("Teacher-sign accuracy of 50–100%" if zoom else "Full sign-accuracy sweep") + " · paired 95% intervals"
+    )
+    save_figure(fig, folder / ("loss-curves-detail.svg" if zoom else "loss-curves.svg"))
 
 
 def main():
@@ -346,7 +355,8 @@ def main():
     data.mkdir(exist_ok=True, parents=True)
     records, geo = audit(root, data)
     curves = analyze(root, data, records, geo)
-    plot(args.out / "figures", curves)
+    for zoom in (False, True):
+        plot(args.out / "figures", curves, zoom=zoom)
     write(
         data / "sha256.json",
         {
