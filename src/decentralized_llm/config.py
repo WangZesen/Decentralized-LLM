@@ -104,9 +104,26 @@ class OptimizerConfig(StrictModel):
     ca_eps: float = Field(default=1e-12, gt=0, allow_inf_nan=False)
     ca_granularity: Literal["coordinate", "layer"] = "coordinate"
 
-    ca_oracle: Literal["none", "pooled_lag", "pooled", "worker", "unrestricted", "projection", "sync"] = "none"
+    ca_oracle: Literal[
+        "none",
+        "pooled_lag",
+        "pooled",
+        "worker",
+        "unrestricted",
+        "projection",
+        "teacher_sign",
+        "teacher_sign_norm",
+        "sync",
+    ] = "none"
 
     ca_oracle_floor: Literal["one", "reciprocal", "zero"] = "one"
+
+    ca_sign_mismatch: float = Field(default=1.0, ge=0, le=1, allow_inf_nan=False)
+    ca_projection_unit_cap: bool = False
+
+    @property
+    def uses_teacher(self) -> bool:
+        return self.ca_oracle in ("projection", "teacher_sign", "teacher_sign_norm")
 
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
@@ -115,6 +132,10 @@ class OptimizerConfig(StrictModel):
             exclude.update(name for name in type(self).model_fields if name.startswith("ca_"))
         else:
             exclude.update({"muon_lr_ratio", "muon_momentum"})
+        if self.ca_oracle not in ("teacher_sign", "teacher_sign_norm"):
+            exclude.add("ca_sign_mismatch")
+        if not self.ca_projection_unit_cap:
+            exclude.add("ca_projection_unit_cap")
         if self.ca_oracle_floor == "one":
             exclude.add("ca_oracle_floor")
         if self.ca_oracle == "none":
@@ -346,6 +367,13 @@ class Config(StrictModel):
             raise ValueError("local launch supports exactly one node")
         if self.runtime.training_backend == "packed" and self.runtime.compile_scope == "blocks":
             raise ValueError("packed execution supports compile_scope=model only")
+        if self.optimizer.ca_sign_mismatch != 1 and self.optimizer.ca_oracle not in (
+            "teacher_sign",
+            "teacher_sign_norm",
+        ):
+            raise ValueError("ca_sign_mismatch requires a sign oracle")
+        if self.optimizer.ca_projection_unit_cap and self.optimizer.ca_oracle != "projection":
+            raise ValueError("ca_projection_unit_cap requires the projection oracle")
         if self.optimizer.ca_oracle_floor != "one" and self.optimizer.ca_oracle not in ("projection", "worker"):
             raise ValueError("shrinkage floors require a projection or worker oracle")
         if self.optimizer.ca_oracle != "none" and (

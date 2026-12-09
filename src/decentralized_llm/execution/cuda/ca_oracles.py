@@ -36,6 +36,7 @@ def _oracle_step(
     TILE: tl.constexpr,
     MODE: tl.constexpr,
     FLOOR: tl.constexpr,
+    UNIT_CAP: tl.constexpr,
     B1: tl.constexpr,
     B2: tl.constexpr,
     EPS: tl.constexpr,
@@ -73,7 +74,7 @@ def _oracle_step(
         lr = tl.load(LR).to(tl.float32)
         prev = tl.load(PREV).to(tl.float32)
         active = (step >= WARMUP) & (prev > 0.0) & (STRENGTH > 0.0)
-        cap = tl.where(active, N ** (STRENGTH / 2.0), 1.0)
+        cap = tl.where(active, 1.0 if UNIT_CAP else N ** (STRENGTH / 2.0), 1.0)
         if FLOOR == "zero":
             floor = tl.where(active, 0.0, 1.0)
         elif FLOOR == "reciprocal":
@@ -188,6 +189,11 @@ def oracle_step(opt, teacher):
     ca = opt.ca
     state = ca.oracle
     cfg = ca.cfg
+    if state.sign_stats is not None:
+        from .ca_teacher_sign import sign_step
+
+        sign_step(opt, teacher)
+        return
     tile = 128
     fallback = state.shared_v
     _oracle_step[(len(opt.descriptors), triton.cdiv(opt.block, tile))](
@@ -217,6 +223,7 @@ def oracle_step(opt, teacher):
         tile,
         state.mode,
         cfg.ca_oracle_floor,
+        cfg.ca_projection_unit_cap,
         cfg.beta1,
         cfg.beta2,
         cfg.eps,

@@ -296,6 +296,10 @@ class ArenaAdamW:
             self.layer_energies = self.arena.new_zeros((self.workers, len(desc), 2))
             self.layer_scales = self.arena.new_ones((self.workers, len(groups)))
         if self.ca is not None and self.ca.oracle is not None:
+            if config.optimizer.ca_oracle == "teacher_sign_norm":
+                self.sign_energy = self.arena.new_zeros(
+                    (len(self.ca.oracle.layers), self.workers, 2), dtype=torch.float64
+                )
             self.oracle_layer_ids = torch.tensor(
                 [self.ca.oracle.layer_index[row[0]] for row in desc], device=self.arena.device
             )
@@ -382,7 +386,7 @@ class ArenaAdamW:
         )
 
     def step(self, means, teacher=None, *, teacher_finite=None):
-        if self.config.optimizer.ca_oracle == "projection":
+        if self.config.optimizer.uses_teacher:
             if teacher is None or teacher.shape != (self.stride,) or teacher.device != self.arena.device:
                 raise ValueError("projection requires a common-weight gradient matching the parameter arena")
             valid = teacher.isfinite().all() if teacher_finite is None else teacher_finite

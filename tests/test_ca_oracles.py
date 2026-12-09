@@ -56,14 +56,22 @@ def test_projection_against_box_faces(policy: str):
 @pytest.mark.parametrize(
     "mode,floor,strength",
     [(m, "one", 1.0) for m in MODES]
+    + [(mode, "one", value) for mode in ("teacher_sign", "teacher_sign_norm") for value in (0.0, 0.25, 1.0)]
+    + [("projection_unit", "zero", 0.5)]
     + list(itertools.product(("worker", "projection"), ("zero", "reciprocal"), (0.0, 0.5, 1.0))),
 )
 @pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.cuda)])
 def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str, strength: float, device: str):
     if device == "cuda" and not torch.cuda.is_available():
         pytest.skip("CUDA required")
+    unit = mode == "projection_unit"
+    if unit:
+        mode = "projection"
+    sign = mode in ("teacher_sign", "teacher_sign_norm")
     raw = recipe(tiny_config, mode).model_dump()
-    raw["optimizer"].update(ca_oracle_floor=floor, ca_gamma=strength)
+    if sign:
+        raw["optimizer"]["ca_sign_mismatch"] = strength
+    raw["optimizer"].update(ca_oracle_floor=floor, ca_gamma=0.5 if sign else strength, ca_projection_unit_cap=unit)
     cfg = Config.model_validate(raw)
     c = cfg.optimizer
     model = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg)).to(device)
@@ -95,11 +103,11 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
             model.parameter_view(g, e).copy_(grad)
         g *= (0.5 / (g.norm(dim=1, keepdim=True) + 1e-6)).clamp(max=1)
         teacher = torch.randn(x.shape[1], generator=generator).double() * 0.005
-        shared = teacher if mode == "projection" else g.mean(0)
+        shared = teacher if cfg.optimizer.uses_teacher else g.mean(0)
         if mode == "sync":
             g = g.mean(0).expand_as(g)
-        active = t >= 2 and prev > 0 and strength > 0
-        high = 2**strength if active else 1.0
+        active = t >= 2 and prev > 0 and cfg.optimizer.ca_gamma > 0
+        high = 2**strength if active and not unit else 1.0
         low = {"zero": 0.0, "reciprocal": 1 / high, "one": 1.0}[floor] if active else 1.0
         ratio = None
         if mode == "pooled_lag" and active:
@@ -116,6 +124,19 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
             z = project(d, tm / b1 / ds, high, low)[0]
         elif not active or mode == "sync":
             z = d
+        elif sign:
+            aligned = (torch.sign(d) == torch.sign(tm)) & (tm != 0)
+            z = torch.where(aligned, d, d * strength)
+            if mode == "teacher_sign_norm":
+                from decentralized_llm.algorithms.ca_adamw import layer_name
+
+                for group in {layer_name(e.name) for e in model.layout}:
+                    indices = torch.cat(
+                        [torch.arange(e.start, e.start + e.numel) for e in model.layout if layer_name(e.name) == group]
+                    )
+                    raw_norm = d[:, indices].norm(dim=1)
+                    kept_norm = z[:, indices].norm(dim=1)
+                    z[:, indices] = d[:, indices] * torch.where(raw_norm > 0, kept_norm / raw_norm, 1)[:, None]
         elif mode == "unrestricted":
             z = m / b1 / ds
         else:
@@ -147,13 +168,13 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
         x = (x + x[peers]) * 0.5 * (1 - lr * decay) - lr * z
         if not isinstance(opt, PackedAdamW):
             opt.lr.fill_(lr)
-            opt.step(torch.ones(4, device=device), teacher.float().to(device) if mode == "projection" else None)
+            opt.step(torch.ones(4, device=device), teacher.float().to(device) if cfg.optimizer.uses_teacher else None)
             opt.inspect(t + 1)
         else:
             for group in opt.param_groups:
                 group["lr"] = lr
             opt.clip_grad_norm_(0.5)
-            opt.step_awc("one_peer_ring", t, teacher.float() if mode == "projection" else None)
+            opt.step_awc("one_peer_ring", t, teacher.float() if cfg.optimizer.uses_teacher else None)
         assert opt.ca is not None and opt.ca.oracle is not None
         for e in model.layout:
             idx = slice(e.start, e.start + e.numel)
@@ -236,8 +257,12 @@ def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_
 
 
 @pytest.mark.cuda
-@pytest.mark.parametrize("floor", ["one", "reciprocal", "zero"])
-def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config, floor: str):
+@pytest.mark.parametrize(
+    "mode,floor",
+    [("projection", f) for f in ("one", "reciprocal", "zero")]
+    + [(m, "one") for m in ("teacher_sign", "teacher_sign_norm")],
+)
+def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config, mode: str, floor: str):
     from decentralized_llm.data.sampling import BatchSpec
     from decentralized_llm.execution.cuda.capture import CapturedUpdate
     from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
@@ -246,8 +271,10 @@ def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: C
 
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")
-    cfg = recipe(tiny_config, "projection")
+    cfg = recipe(tiny_config, mode)
     raw = cfg.model_dump()
+    if mode.startswith("teacher_sign"):
+        raw["optimizer"]["ca_sign_mismatch"] = 0.25
     raw["optimizer"]["ca_oracle_floor"] = floor
     cfg = Config.model_validate(raw)
     cfg.runtime.device, cfg.runtime.amp, cfg.runtime.deterministic = "cuda", True, False
@@ -301,3 +328,16 @@ def test_floor_config_and_checkpoint_identity(tiny_config: Config):
     raw["optimizer"]["ca_oracle"] = "pooled"
     with pytest.raises(ValueError, match="shrinkage floors"):
         Config.model_validate(raw)
+
+
+def test_sign_rule_zero_and_alignment():
+    from decentralized_llm.algorithms.ca_oracles import sign_rule
+
+    local = torch.tensor([[2.0, -3.0, 0.0, 5.0, -7.0, 2e-30, -2e-30]])
+    target = torch.tensor([-1.0, -1.0, 2.0, 0.0, 0.0, 1e-30, 1e-30])
+    for q in (0.0, 0.25, 0.5, 0.75, 1.0):
+        applied, disagree = sign_rule(local, target, q)
+        torch.testing.assert_close(
+            applied, torch.tensor([[2 * q, -3.0, 0.0, 5 * q, -7 * q, 2e-30, -2e-30 * q]]), atol=0, rtol=1e-6
+        )
+        assert disagree.tolist() == [[True, False, False, True, True, False, True]]

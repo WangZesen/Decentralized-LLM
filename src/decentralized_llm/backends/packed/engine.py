@@ -37,7 +37,7 @@ class PackedBackend:
 
     def prepare(self) -> None:
         self.execution = build_execution(self.model, self.config, self.device)
-        if self.config.optimizer.ca_oracle == "projection":
+        if self.config.optimizer.uses_teacher:
             self.teacher = OracleTeacher(self.model, self.config, self.device)
         if (
             self.execution.policy["backend"] in ("gh200", "a100")
@@ -133,6 +133,20 @@ class PackedBackend:
                     metrics=METRICS,
                     phase_ends=[oracle.warm_end, oracle.late_start, step + 1],
                     sums=oracle.diagnostics.cpu().tolist(),
+                ),
+            )
+        if stop == total and cfg.optimizer.ca_oracle in ("teacher_sign", "teacher_sign_norm"):
+            from decentralized_llm.algorithms.ca_oracles import PHASES, SIGN_METRICS
+
+            oracle = self.optimizer.ca.oracle
+            atomic_json(
+                cfg.runtime.output_dir / "sign-diagnostics.json",
+                dict(
+                    layers=oracle.layers,
+                    phases=PHASES,
+                    metrics=SIGN_METRICS,
+                    steps=step + 1,
+                    sums=oracle.sign_stats.cpu().tolist(),
                 ),
             )
         if stop == total and cfg.optimizer.ca_oracle_floor != "one":
