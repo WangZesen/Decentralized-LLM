@@ -1,0 +1,59 @@
+{
+  "account": "naiss2026-4-1026-gpu",
+  "runs": [
+    {
+      "job": "6413492",
+      "suite": "AdamW correction and oracle tests, with GH200",
+      "counts": {
+        "passed": 81
+      },
+      "log_sha256": "927c629ef2a2eb76503a47b09711779035313f4ed5547eb75c52c1462b876fb0"
+    },
+    {
+      "job": "6413551",
+      "suite": "AdamW correction and oracle tests, with GH200",
+      "counts": {
+        "passed": 85
+      },
+      "log_sha256": "dd661225ab2d57adf9e793570fbabf604317e1d90f7f2b9def52dbbc9a50ee34"
+    },
+    {
+      "job": "6413720_0",
+      "suite": "All non-CUDA tests, file shard 0 of 0\u20133",
+      "counts": {
+        "passed": 236,
+        "deselected": 38
+      },
+      "log_sha256": "87d86a8ed6226b28260cc8b9b8a0ff1af34c44f1f8c1b6eaeebda5cbcc03cae6"
+    },
+    {
+      "job": "6413720_1",
+      "suite": "All non-CUDA tests, file shard 1 of 0\u20133",
+      "counts": {
+        "passed": 311,
+        "skipped": 1,
+        "deselected": 22
+      },
+      "log_sha256": "4dbf5f409eee68ebe4518dff6974e16c0744c24425a79f1edafa96268351457d"
+    },
+    {
+      "job": "6413720_2",
+      "suite": "All non-CUDA tests, file shard 2 of 0\u20133",
+      "counts": {
+        "passed": 586,
+        "skipped": 2,
+        "deselected": 37
+      },
+      "log_sha256": "a4d49a4c259a2cd2fb61fcebd434e9a3716b26be87107ca9b0f8c429f2e5cfd3"
+    },
+    {
+      "job": "6413720_3",
+      "suite": "All non-CUDA tests, file shard 3 of 0\u20133",
+      "counts": {
+        "passed": 395,
+        "deselected": 45
+      },
+      "log_sha256": "e1eed0d83d1d647e9fa7c654f250041e6af7ad81d28864569564402e83c0c92d"
+    }
+  ]
+}
