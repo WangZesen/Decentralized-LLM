@@ -1,0 +1,1122 @@
+[
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.9,
+      "beta2": 0.948683298050514,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.2,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_oracle": "projection"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.9,
+      "beta2": 0.948683298050514,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.2,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.25,
+      "ca_beta3": 0.999
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 1.0,
+      "ca_beta3": 0.999,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 1.0,
+      "ca_beta3": 0.999,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 1.0,
+      "ca_beta3": 0.999,
+      "ca_oracle": "projection"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.9,
+      "beta2": 0.948683298050514,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.2,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "projection"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.9,
+      "beta2": 0.948683298050514,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.2,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.25,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 8192,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.4,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "name": "ca_adamw",
+      "ca_gamma": 1.0,
+      "ca_beta3": 0.999,
+      "ca_warmup_steps": 300,
+      "ca_oracle": "projection"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.05,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "fixed",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "projection"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.05,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.25,
+      "ca_warmup_steps": 0
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "cmp",
+    "regimen": "tuned",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.0078125,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 1.0,
+      "ca_warmup_steps": 0,
+      "ca_oracle": "projection"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.999948555759014,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "fixed",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "projection"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "sync",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.986916281366002,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "name": "ca_adamw",
+      "ca_oracle": "sync"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "awc",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.1,
+      "beta1": 0.948683298050514,
+      "beta2": 0.999948555759014,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "off",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "adamw"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "estimated",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "pooled_lag",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.25,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "pooled_lag"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "pooled",
+    "recipe": {
+      "lr": 0.03125,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.25,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "pooled"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "worker",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "worker"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "unrestricted",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 0.5,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "unrestricted"
+    }
+  },
+  {
+    "vocab": 32000,
+    "topology": "ring",
+    "regimen": "tuned",
+    "arm": "projection",
+    "recipe": {
+      "lr": 0.015625,
+      "weight_decay": 0.1,
+      "beta1": 0.974003746425297,
+      "beta2": 0.996712898272925,
+      "name": "ca_adamw",
+      "ca_gamma": 1.0,
+      "ca_beta3": 0.9,
+      "ca_warmup_steps": 500,
+      "ca_oracle": "projection"
+    }
+  }
+]
