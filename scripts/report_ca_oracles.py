@@ -113,6 +113,7 @@ def audit(root: Path, out: Path, stages: list[str]):
             training=inputs,
             oracle=read(root / "oracle-inputs.json"),
             stages={s: len(r) for s, r in manifests.items()},
+            manifest_sha256={s: file_hash(root / "manifests" / f"{s}.json") for s in manifests},
             distinct_trials=len(unique),
         ),
     )
