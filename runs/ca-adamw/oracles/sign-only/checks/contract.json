@@ -1,0 +1,42 @@
+{
+  "claim_id": "CA_SIGN_RETENTION",
+  "mathematics": {
+    "assertion_tested": "Membership of each reported Fieller confidence set agrees with direct two-sided paired Student test inversion for 5,784 ratios. Every finite endpoint solves the boundary equation.",
+    "coefficient_domain": "IEEE FP64, endpoint test relative tolerance 1e-9",
+    "conventions": "Ratio of paired mean gains over shared baseline, expressed as percent.",
+    "inputs": [
+      "24 deterministic normal samples with sample sizes 16 or 32, denominator offsets 0, 0.02 or 1, and four numerator shifts."
+    ],
+    "bounds": {
+      "ratio_min": -6,
+      "ratio_max": 6,
+      "grid_points": 241
+    },
+    "non_claims": [
+      "Does not establish coverage for non-Gaussian seed populations or prove a training improvement."
+    ]
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/sign-only/checks/fieller.py",
+    "scripts/report_ca_sign.py"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "SciPy",
+      "version": "1.18.1"
+    },
+    {
+      "name": "NumPy",
+      "version": "2.5.3"
+    }
+  ],
+  "randomness": {
+    "used": true,
+    "generator": "NumPy default_rng PCG64",
+    "seed": 11673
+  }
+}

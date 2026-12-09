@@ -90,6 +90,7 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
     s, tm = torch.zeros_like(x[0]), torch.zeros_like(x[0])
     generator = torch.Generator().manual_seed(8873)
     totals = torch.zeros(7, dtype=torch.float64)
+    sign_sums = torch.zeros(4, dtype=torch.float64)
     prev = 0.0
     for t, lr in enumerate([0.01, 0.01, 0.015, 0.0, 0.012, 0.01, 0.016]):
         if t == 5:
@@ -146,6 +147,14 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
                 ratio = denom / ds
             assert ratio is not None
             z = d * ratio.pow(strength).clamp(low, high)
+        if sign and active and lr > 0:
+            for entry in model.layout:
+                idx = slice(entry.start, entry.start + entry.numel)
+                mag = d[:, idx].abs()
+                bad = (torch.sign(d[:, idx]) != torch.sign(tm[idx])) & (mag != 0)
+                sign_sums += torch.stack(
+                    [(mag != 0).sum(), bad.sum(), mag.sum(), (mag - z[:, idx].abs()).clamp_min(0).sum()]
+                )
         if active and lr > 0 and floor != "one":
             for entry in model.layout:
                 idx = slice(entry.start, entry.start + entry.numel)
@@ -180,6 +189,9 @@ def test_oracle_equations_and_resume(tiny_config: Config, mode: str, floor: str,
             idx = slice(e.start, e.start + e.numel)
             torch.testing.assert_close(model.parameter_storage[:, idx].cpu().double(), x[:, idx], atol=5e-6, rtol=1e-4)
             torch.testing.assert_close(opt.ca.oracle.shared_v[idx].cpu().double(), s[idx], atol=1e-9, rtol=1e-4)
+        if sign:
+            assert opt.ca.oracle.sign_stats is not None
+            torch.testing.assert_close(opt.ca.oracle.sign_stats.cpu().sum((0, 1)), sign_sums, atol=1e-4, rtol=2e-5)
         if floor != "one":
             stats = opt.ca.oracle.shrinkage
             assert stats is not None
@@ -341,3 +353,36 @@ def test_sign_rule_zero_and_alignment():
             applied, torch.tensor([[2 * q, -3.0, 0.0, 5 * q, -7 * q, 2e-30, -2e-30 * q]]), atol=0, rtol=1e-6
         )
         assert disagree.tolist() == [[True, False, False, True, True, False, True]]
+
+
+@pytest.mark.cuda
+@pytest.mark.parametrize("topology", ["complete", "one_peer_ring"])
+@pytest.mark.parametrize("mode", ["teacher_sign", "teacher_sign_norm"])
+def test_identity_sign_replays_ordinary_awc_exactly(tiny_config: Config, topology: str, mode: str):
+    from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
+
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA required")
+    sign_cfg = recipe(tiny_config, mode)
+    sign_cfg = Config.model_validate(
+        sign_cfg.model_dump() | {"distributed": sign_cfg.distributed.model_dump() | {"topology": topology}}
+    )
+    raw = sign_cfg.model_dump()
+    raw["optimizer"].update(name="adamw", ca_oracle="none")
+    ordinary = Config.model_validate(raw)
+    canonical = initialize_model(sign_cfg)
+    models = [PackedLlama(sign_cfg.model, 4, canonical=canonical).cuda() for _ in range(2)]
+    opts = [ArenaAdamW(m, c) for m, c in zip(models, (sign_cfg, ordinary), strict=True)]
+    generator = torch.Generator(device="cuda").manual_seed(519)
+    for step in range(6):
+        for p, q in zip(models[0].parameters(), models[1].parameters(), strict=True):
+            grad = torch.randn(p.shape, device="cuda", generator=generator)
+            p.grad, q.grad = grad, grad.clone()
+        h = torch.randn(opts[0].stride, device="cuda", generator=generator)
+        for o, teacher in zip(opts, (h, None), strict=True):
+            o.step(torch.ones(4, device="cuda"), teacher)
+            o.inspect(step + 1)
+        for e in models[0].layout:
+            sl = slice(e.start, e.start + e.numel)
+            for attr in ("arena", "first_moment_storage", "second_moment_storage"):
+                torch.testing.assert_close(getattr(opts[0], attr)[:, sl], getattr(opts[1], attr)[:, sl], atol=0, rtol=0)
