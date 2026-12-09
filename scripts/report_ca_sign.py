@@ -151,7 +151,12 @@ def audit(root: Path, out: Path):
                 if recp.get("ca_oracle") in ("teacher_sign", "teacher_sign_norm"):
                     sign_counts(attempt / "sign-diagnostics.json", v, recp["ca_sign_mismatch"])
                 if recp.get("ca_oracle") == "projection":
-                    read_diagnostics(attempt / "oracle-diagnostics.json", v)
+                    # The communication multiplier can exceed the unit interval.
+                    read_diagnostics(
+                        attempt / "oracle-diagnostics.json",
+                        v,
+                        ca_feasible=not recp.get("ca_projection_unit_cap", False),
+                    )
                     shrink_stats(attempt / "shrinkage.json", row)
             records.append(
                 dict(

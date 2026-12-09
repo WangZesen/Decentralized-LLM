@@ -38,7 +38,7 @@ STEPS = {8192: 1606, 32000: 3001}
 TOPOS = [t for t in METHOD_ORDER if t in {"cmp", "ring"}]
 
 
-def read_diagnostics(path: Path, vocab: int):
+def read_diagnostics(path: Path, vocab: int, *, ca_feasible: bool = True):
     doc = read(path)
     assert tuple(doc["metrics"]) == METRICS and tuple(doc["phases"]) == PHASES
     assert doc["steps"] == STEPS[vocab]
@@ -49,7 +49,8 @@ def read_diagnostics(path: Path, vocab: int):
     counts = data[:, :, 4].sum(axis=1)
     np.testing.assert_array_equal(counts, np.diff([0, *doc["phase_ends"]]) * PARAMETERS[vocab])
     assert (data[:, :, 3] <= data[:, :, 4]).all()
-    assert (data[:, :, 1] <= data[:, :, 0] * (1 + 1e-5) + 1e-6).all(), "projection exceeds feasible CA error"
+    if ca_feasible:
+        assert (data[:, :, 1] <= data[:, :, 0] * (1 + 1e-5) + 1e-6).all(), "projection exceeds feasible CA error"
     return data, doc["layers"]
 
 
