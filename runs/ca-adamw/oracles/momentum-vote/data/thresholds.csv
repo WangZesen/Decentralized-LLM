@@ -1,0 +1,13 @@
+vocab,topology,scope,site,fp32_improves_ordinary,supported_bits,lowest_supported
+8192,cmp,global,message,True,[],
+8192,cmp,global,recurrent,True,[],
+8192,ring,global,message,True,[],
+8192,ring,global,recurrent,True,[],
+8192,ring,pair,message,True,[],
+8192,ring,pair,recurrent,True,[],
+32000,cmp,global,message,True,[],
+32000,cmp,global,recurrent,True,[],
+32000,ring,global,message,True,[],
+32000,ring,global,recurrent,True,[],
+32000,ring,pair,message,True,[],
+32000,ring,pair,recurrent,True,[],

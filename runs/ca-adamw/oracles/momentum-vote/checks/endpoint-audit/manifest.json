@@ -1,0 +1,169 @@
+{
+  "schema_version": 2,
+  "claim_id": "CA_MOMENTUM_VOTE",
+  "repository": {
+    "commit": "d87ab508a0a73ae2b1213ac434fa27a7b5892467",
+    "dirty": false
+  },
+  "command": [
+    ".venv-x86_64/bin/python",
+    "runs/ca-adamw/oracles/momentum-vote/checks/raw_endpoints.py"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "runner-python",
+        "version": "3.9.25"
+      },
+      {
+        "name": "Python",
+        "version": "3.14.5"
+      },
+      {
+        "name": "SciPy",
+        "version": "1.18.1"
+      },
+      {
+        "name": "NumPy",
+        "version": "2.5.3"
+      }
+    ],
+    "hardware": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+  },
+  "mathematics": {
+    "assertion_tested": "Recompute all 156 paired effects, intervals and Holm tests, 48 Fieller ratios and 12 precision thresholds using raw final validation records.",
+    "coefficient_domain": "FP64 paired Student and Fieller calculations",
+    "conventions": "Gains use ordinary minus candidate loss on a matched training seed. One Holm family covers all superiority and 90% retention tests.",
+    "inputs": [
+      "Eight workers, two vocabularies, complete and ring, global and ring-pair votes, four bit widths, two quantization sites, 16 or 32 matched seeds."
+    ],
+    "bounds": {
+      "planned_trials": 1568,
+      "family_size": 156,
+      "fieller_sets": 48,
+      "precision_decisions": 12
+    },
+    "non_claims": [
+      "Inference concerns the fixed eight-worker 10M-preset C4 recipes."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-12-10T13:21:11.486021+00:00",
+    "runtime_seconds": 0.871503,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 300.0,
+    "max_output_bytes": 1048576,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": null,
+      "max_threads": 1
+    },
+    "missing_results": [],
+    "invalid_results": []
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/momentum-vote/checks/raw_endpoints.py",
+    "scripts/report_ca_momentum.py",
+    "scripts/ca_momentum_study.py",
+    "runs/ca-adamw/oracles/momentum-vote/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/effects.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/retention.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/thresholds.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/trial-ledger.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/inputs.json",
+    "runs/ca-momentum/campaign/manifests/confirmation.json"
+  ],
+  "input_artifacts": [
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/checks/raw_endpoints.py",
+      "sha256": "50e65680869b8fd40aaace5b9041dca8a4210f79ababb9c812a93b1b17d49bd0",
+      "sha256_after": "50e65680869b8fd40aaace5b9041dca8a4210f79ababb9c812a93b1b17d49bd0"
+    },
+    {
+      "path": "scripts/report_ca_momentum.py",
+      "sha256": "76ab29eb764bfeab14c21b7892cd44674b9d85f1d4c6ff251d8a38d5bd04ce7b",
+      "sha256_after": "76ab29eb764bfeab14c21b7892cd44674b9d85f1d4c6ff251d8a38d5bd04ce7b"
+    },
+    {
+      "path": "scripts/ca_momentum_study.py",
+      "sha256": "2909823b140d615e1e53c56427253cb1d5b264e0c5323b87b8791b3dcbd2f59b",
+      "sha256_after": "2909823b140d615e1e53c56427253cb1d5b264e0c5323b87b8791b3dcbd2f59b"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/data/paired-seeds.csv",
+      "sha256": "e6d69f406e7dfde44a5077d4ff85530ccca61c6a93e99ffece6caa72891fb80a",
+      "sha256_after": "e6d69f406e7dfde44a5077d4ff85530ccca61c6a93e99ffece6caa72891fb80a"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/data/effects.csv",
+      "sha256": "dc2d1caf0c81ed0992a1bac7daf35014aef7cd4b4f77baab3ad81d1642df750b",
+      "sha256_after": "dc2d1caf0c81ed0992a1bac7daf35014aef7cd4b4f77baab3ad81d1642df750b"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/data/retention.csv",
+      "sha256": "25d32eef51945af46198af84027b538faac60fde5f4f3c555c0ebd72ae8b85d2",
+      "sha256_after": "25d32eef51945af46198af84027b538faac60fde5f4f3c555c0ebd72ae8b85d2"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/data/thresholds.csv",
+      "sha256": "0bcbdb43b778cc700075e456725a1fc86264c666717f0bebc14106b9f95a9677",
+      "sha256_after": "0bcbdb43b778cc700075e456725a1fc86264c666717f0bebc14106b9f95a9677"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/data/trial-ledger.csv",
+      "sha256": "296d8e0d72226c1734172863cf4493db4cb37a40b148375336aa602f5f2c02a5",
+      "sha256_after": "296d8e0d72226c1734172863cf4493db4cb37a40b148375336aa602f5f2c02a5"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/data/inputs.json",
+      "sha256": "68dd72384bcca8a7af78cfee6b9ed04cccdb73e70505e17a9996f22267a2a348",
+      "sha256_after": "68dd72384bcca8a7af78cfee6b9ed04cccdb73e70505e17a9996f22267a2a348"
+    },
+    {
+      "path": "runs/ca-momentum/campaign/manifests/confirmation.json",
+      "sha256": "4420cbb0779390e4f6107627fb0aa9464d8be537478c6d37adc1a3de75b1d9af",
+      "sha256_after": "4420cbb0779390e4f6107627fb0aa9464d8be537478c6d37adc1a3de75b1d9af"
+    }
+  ],
+  "output_directory": "runs/ca-adamw/oracles/momentum-vote/checks/endpoint-audit",
+  "declared_results": [],
+  "outputs": [
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/checks/endpoint-audit/stdout.txt",
+      "sha256": "9a319bd404b3bf2810e609d32ed0341d5c1730c0151e9095581a0056adceef31",
+      "kind": "log"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/checks/endpoint-audit/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "log"
+    }
+  ],
+  "checks": [
+    {
+      "check": "input hashes unchanged",
+      "passed": true
+    },
+    {
+      "check": "process exited successfully within enforced limits",
+      "passed": true
+    },
+    {
+      "check": "declared result files are present and regular",
+      "passed": true
+    }
+  ],
+  "result": "Run completed; mathematical assertion requires interpretation and review.",
+  "residual_risks": [
+    "Command success does not establish the mathematical interpretation.",
+    "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+    "The thread cap uses conventional environment variables; a child program may ignore them."
+  ]
+}

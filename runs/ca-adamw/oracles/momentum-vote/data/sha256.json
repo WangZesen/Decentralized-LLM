@@ -1,0 +1,20 @@
+{
+  "checks/contract.json": "a3ea1ae041f800575271f338c5c54df09662746cdb1d6d80bb2d1868fc7ba78b",
+  "checks/raw_endpoints.py": "50e65680869b8fd40aaace5b9041dca8a4210f79ababb9c812a93b1b17d49bd0",
+  "checks/regression.json": "cdf09d8881713ec11a9b13b41b534a8f2f80b6c8379f6f316d37039dafd617ca",
+  "data/descriptive.csv": "752513f6c24cf0ebf68ad4f38145ba036a5fd7878d27ded22edab7e36a44f13c",
+  "data/effects.csv": "dc2d1caf0c81ed0992a1bac7daf35014aef7cd4b4f77baab3ad81d1642df750b",
+  "data/endpoints.csv": "f72d6e721d0a3deab8c040591dd677196900c986e94309b40fc6f1f03df75958",
+  "data/geometry.csv": "4dd42d744f414fb6266eed1094740c225e5ed09c8a253f238626756db239b0be",
+  "data/inputs.json": "68dd72384bcca8a7af78cfee6b9ed04cccdb73e70505e17a9996f22267a2a348",
+  "data/paired-seeds.csv": "e6d69f406e7dfde44a5077d4ff85530ccca61c6a93e99ffece6caa72891fb80a",
+  "data/payload.csv": "7902cf644442515fab56830dfcac83a76b597da5a5812c210ab06fc7f7b39315",
+  "data/retention.csv": "25d32eef51945af46198af84027b538faac60fde5f4f3c555c0ebd72ae8b85d2",
+  "data/slurm-jobs.csv": "6c152b1ec01f4a2baf526750e417351eb7249e5e9ec6e79ecdd114ce15146e5f",
+  "data/teacher-gap.csv": "71147f371d55a5518f205ac4077f75e7b696ef0b93115c705e76c60b31c29613",
+  "data/thresholds.csv": "0bcbdb43b778cc700075e456725a1fc86264c666717f0bebc14106b9f95a9677",
+  "data/trial-ledger.csv": "296d8e0d72226c1734172863cf4493db4cb37a40b148375336aa602f5f2c02a5",
+  "figures/accuracy-by-precision.svg": "f0da648eee0a6611d2591ce07acc7389df84114e0d1006eafab24a2469befceb",
+  "figures/loss-by-precision.svg": "7d653cc0dabf011c337589e18c0927fe1a3d8de795f05a184254454011d299e4",
+  "figures/loss-detail-by-precision.svg": "9d4d7cefa119ccd7e89c1133b46d47503b26ceabec2bd7338784d1340ba652ad"
+}

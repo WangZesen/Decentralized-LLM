@@ -1,0 +1,1 @@
+Verified 1,568 raw endpoints, 156 paired effects and Holm tests, 48 Fieller comparisons and 12 precision decisions.
