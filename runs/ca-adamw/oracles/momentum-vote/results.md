@@ -4,7 +4,21 @@
 
 **The precision needed for a message differed from the precision needed for a running estimate.** Four-bit messages retained 69–99% of the global FP32 gain by point estimate. Four-bit recurrent estimates increased loss on every all-eight-worker setup. Eight-bit recurrence improved over ordinary AdamW in all six comparisons after adjustment. No compressed arm established 90% retention under the prespecified family-wide test.
 
-## Absolute loss against tuned AWC and synchronous AdamW
+## Separate optimizer tuning at vocabulary 8,192
+
+On held-out C4 seeds at 20 TPP, all-worker FP32 momentum reached **3.94481** on complete and **3.95922** on ring. Independently tuned ordinary AWC AdamW reached **3.96448** and **3.99173**, respectively. Restricting the FP32 vote to the current ring neighbor gave **3.98004**. Eight-worker synchronous AdamW reached **3.92899** and **3.93059** on the same confirmation seeds.
+
+| Method | Complete, all eight | Ring, all eight | Ring, neighbors |
+| --- | ---: | ---: | ---: |
+| Synchronous AdamW | 3.92899 | 3.93059 | 3.93059 |
+| Tuned AWC AdamW | 3.96448 | 3.99173 | 3.99173 |
+| FP32 vote | 3.94481 | 3.95922 | 3.98004 |
+| 4-bit message | 3.95229 | 3.96453 | 3.97731 |
+| 8-bit recurrence | 3.94753 | 3.96723 | 3.98332 |
+
+Each voting estimator was tuned separately on seeds 42–44. The table reports 16 complete and 32 ring confirmation seeds. All-worker FP32 beat tuned AWC by 0.01967 [0.01374, 0.02560] on complete and 0.03251 [0.02650, 0.03853] on ring. The incremental benefits of retuning FP32 had individual paired intervals spanning zero. Four-bit messages and eight-bit recurrence also beat tuned AWC on both all-worker setups after adjustment. [All 27 recipes, screening comparisons and paired tests](tuning-8192/results.md)
+
+## Absolute loss at the inherited momentum settings
 
 Mean final C4 validation loss in nats/token at 20 TPP. **Lower is better.** Within each column, every method uses the same seeds. The complete setups and the 32,000 ring use seeds 53–68. The 8,192 ring uses seeds 53–84. A synchronous run supplies the reference for either topology on the same seed. The two 8,192 synchronous means differ because the ring includes 16 additional seeds.
 
@@ -22,7 +36,7 @@ Mean final C4 validation loss in nats/token at 20 TPP. **Lower is better.** With
 | 8-bit momentum message, current ring neighbor | — | 3.98584 | — | 3.91486 |
 | 8-bit recurrent momentum, current ring neighbor | — | 3.98332 | — | 3.91485 |
 
-The independently tuned AWC row uses the ordinary AdamW recipe selected for each topology. The correction-off row uses the oracle’s optimizer settings with the gate disabled. All momentum rows use the frozen learning rate 0.015625. A ring-wide vote consults all eight workers at each step. A neighbor vote consults the current mixing partner.
+The independently tuned AWC row uses the ordinary AdamW recipe selected for each topology. The correction-off row uses the oracle’s optimizer settings with the gate disabled. All momentum rows in the preceding four-setup table use the frozen learning rate 0.015625. A ring-wide vote consults all eight workers at each step. A neighbor vote consults the current mixing partner.
 
 Across the four setups, the all-worker FP32 vote improved on independently tuned AWC by **0.01079–0.02670 nats/token**. Synchronous AdamW with local clipping still had **0.01516–0.04111** lower loss. The neighbor-only FP32 vote had smaller mean gains over tuned AWC, and both individual paired 95% intervals included zero.
 

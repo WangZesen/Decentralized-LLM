@@ -1,0 +1,15 @@
+{
+  "checks/contract.json": "8ba915384544123b59f91258616cdb38f85f55f161fb816a767378c645b89cf7",
+  "checks/endpoint-audit/manifest.json": "77bec5317725a8eff8835b9bf3618a44a999f743e337f86773aff6d2419681e1",
+  "checks/endpoint-audit/stdout.txt": "36eea7b97014bd31ee8173e9de2274e9a4fb0af1a226b6502fbdc5f9d7990200",
+  "checks/raw_tuning.py": "7183aa1c933a3ce5ae0c5069a28dda358cac94ace3e9fc3956c10cac4e0e21f7",
+  "data/comparisons.csv": "6eaf949cd9e60739a1a6d6da71f82e30a339aa7f4f387c7d10d647d5ae918f41",
+  "data/inputs.json": "a7045274fd049768a57389bdf3098767cacaf1b1f77b5ebc5b7ab2c25fab3b26",
+  "data/paired-seeds.csv": "c8d5eddee472128fe2f6d26a6c065b4584de2c86f38a85a41a47090d2a98bba9",
+  "data/screen-context.csv": "57ffdcaf33aa902d694d157280bb7be90ef195ba389831869b10030bdfcb540b",
+  "data/selections.csv": "a6cf6c7efe3600b34825842d695a6b75092297f4c580c814a054c4cb46c136b4",
+  "data/slurm-jobs.csv": "08d11724dbd86fc237947d567ad437226ac330f3dd9a2d950e35822b57be93c7",
+  "data/trials.csv": "5d2540cf141d020fe83c4a6fc0915f003ae69f2dc41c137be0b88bd0827f8532",
+  "figures/tuned-loss-detail.svg": "eee4d34b115d26650203b45ef8ff6461aa5dc97b2cca5121f10255b28a2f3fd4",
+  "figures/tuned-loss.svg": "8326a5701b25f5b8de12d24ff85b6e3d9c31d6a938115e0902c5c10a6479ef76"
+}
