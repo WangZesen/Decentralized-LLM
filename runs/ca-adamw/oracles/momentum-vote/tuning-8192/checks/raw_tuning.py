@@ -64,6 +64,43 @@ def close(actual, expected):
     np.testing.assert_allclose(float(actual), float(expected), rtol=2e-10, atol=1e-14)
 
 
+def screen_comparators(catalog, design):
+    rows = csv_rows("screen-context")
+    assert len(rows) == 58
+    expected = {
+        (t, a, label) for t, arms in design["arms"].items() for a in arms for label in ("inherited", "screen_winner")
+    }
+    expected.update((t, a, "baseline") for t in design["arms"] for a in ("awc", "sync"))
+    assert {(r["topology"], r["arm"], r["recipe"]) for r in rows} == expected
+    baselines = load(DATA.parents[2] / "data/selected-recipes.json")
+    for r in rows:
+        topology, arm, label = r["topology"], r["arm"], r["recipe"]
+        if label == "baseline":
+            campaign = "ca-oracles" if arm == "sync" else "ca-adamw"
+            path = Path("runs") / campaign / "campaign/trials" / r["trial"]
+            original = next(
+                b["recipe"]
+                for b in baselines
+                if (b["vocab"], b["topology"], b["arm"], b["regimen"]) == (8192, topology, arm, "tuned")
+            )
+            row = load(path / "trial.json")
+            assert row["topology"] == ("cmp" if arm == "sync" else topology) and row["values"] == original
+        else:
+            path = ROOT / "trials" / r["trial"]
+            row = load(path / "trial.json")
+            group = catalog[(topology, arm), "screen"]
+            assert group[serial(row["values"]), 42] == r["trial"]
+            if label == "inherited":
+                assert row["values"] == design["arms"][topology][arm]
+            else:
+                available = [raw(ROOT / "trials" / uid) for uid in group.values()]
+                assert float(r["loss"]) == min(loss for loss in available if loss is not None)
+        assert row["vocab"] == 8192 and row["seed"] == 42 and row["id"] == r["trial"]
+        assert all(float(r[k]) == row["values"][k] for k in KEYS)
+        assert float(r["loss"]) == raw(path)
+        assert r["result_sha256"] == digest(path / load(path / "outcome.json")["attempt"] / "result.json")
+
+
 def main():
     design = load(ROOT / "design.json")
     stages = ("screen", "refine", "finalists", "confirmation")
@@ -90,6 +127,7 @@ def main():
             assert (None if a["loss"] == "" else float(a["loss"])) == loss
             assert all(float(a[k]) == r["values"][k] for k in KEYS)
     assert seen == set(trials)
+    screen_comparators(catalog, design)
     selected = {(r["topology"], r["arm"]): r for r in csv_rows("selections")}
     effects = {(r["topology"], r["arm"], r["baseline"]): r for r in csv_rows("comparisons")}
     pairs = {(r["topology"], r["arm"], int(r["seed"])): r for r in csv_rows("paired-seeds")}
@@ -201,7 +239,7 @@ def main():
             p <= 0.05 and e["pairs"] == e["assigned"] and float(e["mean_gain"]) > 0
         )
     print(
-        f"Verified {len(seen)} trial records, 27 searches and frozen winners, "
+        f"Verified {len(seen)} trial records, 58 screening table records, 27 searches and frozen winners, "
         "720 paired confirmation rows and 81 paired intervals, Holm tests and decisions."
     )
 

@@ -1,7 +1,7 @@
 {
   "claim_id": "CA_MOMENTUM_TUNING_8192",
   "mathematics": {
-    "assertion_tested": "Reproduce the 27 orthogonal screens and follow-up selections from raw trial endpoints, match 720 confirmation rows to the archived comparators, and reproduce 81 paired intervals and Holm decisions.",
+    "assertion_tested": "Reproduce the 27 orthogonal screens and follow-up selections from raw trial endpoints, verify 58 seed-42 comparison records, match 720 confirmation rows to the archived comparators, and reproduce 81 paired intervals and Holm decisions.",
     "coefficient_domain": "Finite full-validation cross-entropies in nats/token, FP64 statistical inference.",
     "conventions": "Positive gain equals comparator loss minus selected loss on the same training seed. Two-sided individual Student intervals and one two-sided Holm family.",
     "inputs": [
@@ -32,7 +32,9 @@
     "runs/ca-momentum/tuning-8192/manifests/screen.json",
     "runs/ca-momentum/tuning-8192/manifests/refine.json",
     "runs/ca-momentum/tuning-8192/manifests/finalists.json",
-    "runs/ca-momentum/tuning-8192/manifests/confirmation.json"
+    "runs/ca-momentum/tuning-8192/manifests/confirmation.json",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/data/screen-context.csv",
+    "runs/ca-adamw/oracles/data/selected-recipes.json"
   ],
   "software": [
     {

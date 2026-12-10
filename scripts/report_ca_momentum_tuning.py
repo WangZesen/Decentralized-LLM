@@ -187,6 +187,52 @@ def historical(root: Path):
     return pools
 
 
+def screening_table(root: Path, data: Path):
+    design = read(root / "design.json")
+    baselines = read(root.parents[1] / "ca-adamw/oracles/data/selected-recipes.json")
+    selected = []
+    for topo in TOPOS:
+        for arm in ("sync", "awc"):
+            rec = next(
+                b["recipe"]
+                for b in baselines
+                if (b["vocab"], b["topology"], b["arm"], b["regimen"]) == (VOCAB, topo, arm, "tuned")
+            )
+            group = "ca-oracles" if arm == "sync" else "ca-adamw"
+            row = candidate(VOCAB, "cmp" if arm == "sync" else topo, rec, 42)
+            selected.append((topo, arm, "baseline", group, root.parents[1] / group / "campaign", row))
+    screened = defaultdict(list)
+    for row in read(root / "manifests/screen.json"):
+        outcome = result(root, row)
+        if outcome["status"] == "complete":
+            screened[row["topology"], arm_name(row)].append((outcome["loss"], row["id"], row))
+    for (topo, arm), eligible in screened.items():
+        base = design["arms"][topo][arm]
+        selected.extend(
+            (topo, arm, label, "ca-momentum/tuning-8192", root, row)
+            for label, row in (("inherited", candidate(VOCAB, topo, base, 42)), ("screen_winner", min(eligible)[2]))
+        )
+    table = []
+    for topo, arm, label, group, campaign, row in selected:
+        receipt = result(campaign, row)
+        path = campaign / "trials" / row["id"] / receipt["attempt"] / "result.json"
+        val = read(path)["validation"]
+        assert val["validation_complete"] and val["split"] == "full" and val["loss"] == receipt["loss"]
+        table.append(
+            dict(
+                topology=topo,
+                arm=arm,
+                recipe=label,
+                campaign=group,
+                loss=val["loss"],
+                trial=row["id"],
+                result_sha256=file_hash(path),
+                **{k: row["values"][k] for k in KEYS},
+            )
+        )
+    csv_file(data / "screen-context.csv", table)
+
+
 def analyze(root: Path, data: Path, ledger: dict):
     pools = historical(root)
     base_rec = read(root / "design.json")["arms"]
@@ -298,6 +344,7 @@ if __name__ == "__main__":
     root = args.root.resolve()
     data = args.out / "data"
     data.mkdir(parents=True, exist_ok=True)
+    screening_table(root, data)
     selection = analyze(root, data, audit(root, data))
     for zoom in (False, True):
         figure(args.out / "figures", selection, zoom=zoom)
