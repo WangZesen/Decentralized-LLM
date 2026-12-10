@@ -309,7 +309,7 @@ def analyze(root: Path, data: Path, ledger: dict, geom: dict):
 def plot(out: Path, effects: list[dict], descriptive: list[dict], geometry: list[dict]):
     out.mkdir(exist_ok=True)
     order = [(topo, scope) for topo in METHOD_ORDER if topo in ("cmp", "ring") for scope in scopes(topo)]
-    for kind in ("loss", "accuracy"):
+    for kind in ("loss", "loss-detail", "accuracy"):
         fig, axes = plt.subplots(2, 3, figsize=(11.6, 6.6), layout="constrained", sharex=True, sharey="row")
         for i, v in enumerate((8192, 32000)):
             for j, (topo, scope) in enumerate(order):
@@ -334,7 +334,7 @@ def plot(out: Path, effects: list[dict], descriptive: list[dict], geometry: list
                     ("message", "o", "-", "Quantized message"),
                     ("recurrent", "s", "--", "Quantized recurrence"),
                 ):
-                    if kind == "loss":
+                    if kind != "accuracy":
                         rr = [es[f"{site}-{b}", "ordinary"] for b in BITS]
                         y = np.array([r["mean"] if r["mean"] is not None else np.nan for r in rr])
                         lo = np.array([r["lo"] if r["lo"] is not None else np.nan for r in rr])
@@ -359,7 +359,7 @@ def plot(out: Path, effects: list[dict], descriptive: list[dict], geometry: list
                             linestyle=style,
                             label=label,
                         )
-                if kind == "loss":
+                if kind != "accuracy":
                     ax.axhline(0, color="0.75", lw=0.8)
                     for name, sty, label in (
                         ("fp32", "-", "Pooled FP32 momentum"),
@@ -368,6 +368,8 @@ def plot(out: Path, effects: list[dict], descriptive: list[dict], geometry: list
                         mu = ds[f"{scope}-{name}", "off"]["mean"]
                         if mu is not None:
                             ax.axhline(mu, color="0.25", linestyle=sty, lw=1.2, label=label)
+                if kind == "loss-detail":
+                    ax.set_ylim(-0.025, 0.06)
                 if i == 0:
                     ax.set_title(f"{METHOD_LABELS[topo]} · {'all workers' if scope == 'global' else 'neighbors'}")
                 ax.set_xticks(range(4), list(BITS))
@@ -375,7 +377,7 @@ def plot(out: Path, effects: list[dict], descriptive: list[dict], geometry: list
                 if j == 0:
                     ax.set_ylabel(
                         f"{v:,} vocabulary\n"
-                        + ("Loss gain (nats/token)" if kind == "loss" else "FP32 sign agreement (%)")
+                        + ("Loss gain (nats/token)" if kind != "accuracy" else "FP32 sign agreement (%)")
                     )
                 if i == 1:
                     ax.set_xlabel("Bits per momentum value")
