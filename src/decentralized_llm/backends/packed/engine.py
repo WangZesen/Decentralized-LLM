@@ -164,6 +164,22 @@ class PackedBackend:
                     sums=oracle.accuracy_stats.cpu().tolist(),
                 ),
             )
+        if stop == total and cfg.optimizer.ca_oracle == "momentum_vote":
+            from decentralized_llm.algorithms.ca_oracles import PHASES
+            from decentralized_llm.algorithms.momentum_vote import METRICS as VOTE_METRICS
+
+            oracle = self.optimizer.ca.oracle
+            atomic_json(
+                cfg.runtime.output_dir / "momentum-diagnostics.json",
+                dict(
+                    layers=oracle.layers,
+                    phases=PHASES,
+                    metrics=VOTE_METRICS,
+                    steps=step + 1,
+                    blocks=oracle.momentum.blocks,
+                    sums=oracle.momentum.stats.cpu().tolist(),
+                ),
+            )
         if stop == total and cfg.optimizer.ca_oracle_floor != "one":
             from decentralized_llm.algorithms.ca_oracles import PHASES, SHRINK_METRICS
 

@@ -311,7 +311,7 @@ def test_projection_training_resume(tiny_config: Config, cache: TokenCache, tmp_
 @pytest.mark.parametrize(
     "mode,floor",
     [("projection", f) for f in ("one", "reciprocal", "zero")]
-    + [(m, "one") for m in ("teacher_sign", "teacher_sign_norm", "sign_accuracy")],
+    + [(m, "one") for m in ("teacher_sign", "teacher_sign_norm", "sign_accuracy", "momentum_vote")],
 )
 def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: Config, mode: str, floor: str):
     from decentralized_llm.data.sampling import BatchSpec
@@ -324,6 +324,8 @@ def test_projection_capture_resumes_teacher_and_uses_same_batches(tiny_config: C
         pytest.skip("CUDA required")
     cfg = recipe(tiny_config, mode)
     raw = cfg.model_dump()
+    if mode == "momentum_vote":
+        raw["optimizer"].update(ca_vote_source="recurrent", ca_vote_scope="pair", ca_vote_bits=4)
     if mode == "sign_accuracy":
         raw["optimizer"]["ca_sign_source"] = "matched_vote"
     if mode.startswith("teacher_sign"):

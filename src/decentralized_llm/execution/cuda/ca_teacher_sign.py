@@ -4,6 +4,7 @@
 import triton
 import triton.language as tl
 
+from .ca_momentum_vote import momentum_gate
 from .ca_sign_accuracy import accuracy_gate, summarize
 from .kernels import jit
 
@@ -30,6 +31,13 @@ def _sign_update(
     ENERGY,
     RAW,
     SEED,
+    BLOCK_IDS,
+    CODES,
+    SCALES,
+    BLOCKS: tl.constexpr,
+    VOTE: tl.constexpr,
+    BITS: tl.constexpr,
+    PAIR: tl.constexpr,
     STRIDE: tl.constexpr,
     N: tl.constexpr,
     W: tl.constexpr,
@@ -66,6 +74,7 @@ def _sign_update(
         dst = STATS + (phase * GROUPS + group) * 4
         m = tl.load(M + addr, mask, 0.0)
         v = tl.load(V + addr, mask, 0.0)
+        g = tl.full((W, TILE), 0.0, tl.float32)
         if not SECOND:
             g = tl.load(G + addr, mask, 0.0) * tl.load(SCALE + w, w < N, 0.0)[:, None]
             if B1 > 0.5:
@@ -77,7 +86,7 @@ def _sign_update(
             tl.store(V + addr, v, mask)
         denom = tl.sqrt(v) / tl.load(COEF + 2) + EPS
         d = (tl.load(COEF + 3) * m) / denom
-        target = tl.full((TILE,), 0., tl.float32)
+        target = tl.full((TILE,), 0.0, tl.float32)
         if not SECOND or SOURCE != "":
             h = tl.load(H + k, i < size, 0.0)
             tm = tl.load(TM + k, i < size, 0.0)
@@ -88,7 +97,36 @@ def _sign_update(
                 tl.store(TM + k, tm, i < size)
                 tl.store(SV + k, sv, i < size)
             target = (tl.load(COEF + 3) * tm) / (tl.sqrt(sv) / tl.load(COEF + 2) + EPS)
-        if SOURCE != "":
+        if VOTE != "":
+            quant_block = tl.load(BLOCK_IDS + block) + tl.program_id(1)
+            keep = momentum_gate(
+                m,
+                d,
+                g,
+                target,
+                k,
+                w,
+                i,
+                i < size,
+                mask,
+                step,
+                tl.load(SEED),
+                count,
+                STATS + (phase * GROUPS + group) * 23,
+                CODES,
+                SCALES,
+                quant_block,
+                BLOCKS,
+                VOTE,
+                BITS,
+                PAIR,
+                N,
+                W,
+                TILE,
+                B1,
+            )
+            a = tl.where(active & ~keep, 0.0, 1.0)
+        elif SOURCE != "":
             keep = accuracy_gate(
                 d,
                 target,
@@ -125,7 +163,7 @@ def _sign_update(
             kept = tl.load(energy + 1, w < N, 0.0)
             a = tl.where(base > 0, tl.sqrt(kept / tl.where(base > 0, base, 1.0)), 1.0).to(tl.float32)[:, None]
         if (not NORM and SOURCE != "matched_vote") or SECOND:
-            if count and SOURCE == "":
+            if count and SOURCE == "" and VOTE == "":
                 removed = tl.maximum(0.0, tl.abs(d) - tl.abs(a * d))
                 tl.atomic_add(dst + 3, tl.sum(tl.sum(tl.where(mask, removed, 0.0), 0), 0).to(tl.float64))
             mixed = tl.load(MIX + addr, mask, 0.0)
@@ -140,6 +178,7 @@ def sign_step(opt, teacher):
     norm = state.mode == "teacher_sign_norm"
     accuracy = state.accuracy_stats is not None
     source = cfg.ca_sign_source if accuracy else ""
+    mv = state.momentum
     energy = opt.sign_energy if norm else opt.accuracy_calibration if accuracy else state.sign_stats
     if accuracy:
         opt.accuracy_raw.zero_()
@@ -147,7 +186,9 @@ def sign_step(opt, teacher):
             energy.zero_()
     if norm:
         energy.zero_()
-    tile = 256 if accuracy else 128
+    if mv is not None:
+        energy = mv.stats
+    tile = 256 if accuracy or mv is not None else 128
     launch = _sign_update[(len(opt.descriptors), triton.cdiv(opt.block, tile))]
     for second in (False, True) if norm or source == "matched_vote" else (False,):
         launch(
@@ -167,10 +208,17 @@ def sign_step(opt, teacher):
             teacher,
             state.teacher_m,
             state.shared_v,
-            state.accuracy_stats if accuracy else state.sign_stats,
+            mv.stats if mv is not None else state.accuracy_stats if accuracy else state.sign_stats,
             energy,
             opt.accuracy_raw if accuracy else energy,
-            opt.accuracy_seed if accuracy else energy,
+            opt.accuracy_seed if accuracy or mv is not None else energy,
+            opt.vote_block_ids if mv is not None else opt.oracle_layer_ids,
+            mv.codes if mv is not None and mv.codes is not None else energy,
+            mv.scales if mv is not None and mv.scales is not None else energy,
+            mv.blocks if mv is not None else 0,
+            cfg.ca_vote_source if mv is not None else "",
+            cfg.ca_vote_bits,
+            cfg.ca_vote_scope == "pair",
             opt.stride,
             opt.workers,
             triton.next_power_of_2(opt.workers),

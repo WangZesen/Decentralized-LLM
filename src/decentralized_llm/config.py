@@ -114,6 +114,7 @@ class OptimizerConfig(StrictModel):
         "teacher_sign",
         "teacher_sign_norm",
         "sign_accuracy",
+        "momentum_vote",
         "sync",
     ] = "none"
 
@@ -122,11 +123,14 @@ class OptimizerConfig(StrictModel):
     ca_sign_mismatch: float = Field(default=1.0, ge=0, le=1, allow_inf_nan=False)
     ca_sign_source: Literal["shared", "independent", "vote", "matched_vote", "identity"] = "shared"
     ca_sign_accuracy: float = Field(default=1.0, ge=0, le=1, allow_inf_nan=False)
+    ca_vote_scope: Literal["global", "pair"] = "global"
+    ca_vote_source: Literal["momentum", "direction", "count", "message", "recurrent"] = "momentum"
+    ca_vote_bits: Literal[1, 2, 4, 8, 32] = 32
     ca_projection_unit_cap: bool = False
 
     @property
     def uses_teacher(self) -> bool:
-        return self.ca_oracle in ("projection", "teacher_sign", "teacher_sign_norm", "sign_accuracy")
+        return self.ca_oracle in ("projection", "teacher_sign", "teacher_sign_norm", "sign_accuracy", "momentum_vote")
 
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
@@ -137,6 +141,8 @@ class OptimizerConfig(StrictModel):
             exclude.update({"muon_lr_ratio", "muon_momentum"})
         if self.ca_oracle not in ("teacher_sign", "teacher_sign_norm"):
             exclude.add("ca_sign_mismatch")
+        if self.ca_oracle != "momentum_vote":
+            exclude.update(("ca_vote_scope", "ca_vote_source", "ca_vote_bits"))
         if self.ca_oracle != "sign_accuracy":
             exclude.update(("ca_sign_source", "ca_sign_accuracy"))
         if not self.ca_projection_unit_cap:
@@ -386,6 +392,17 @@ class Config(StrictModel):
             and self.optimizer.ca_sign_accuracy != 1
         ):
             raise ValueError("a fixed accuracy applies only to shared and independent corruption")
+        opt = self.optimizer
+        if opt.ca_oracle != "momentum_vote" and (opt.ca_vote_scope, opt.ca_vote_source, opt.ca_vote_bits) != (
+            "global",
+            "momentum",
+            32,
+        ):
+            raise ValueError("momentum vote settings require the momentum_vote oracle")
+        if (opt.ca_vote_source in ("message", "recurrent")) != (opt.ca_vote_bits < 32):
+            raise ValueError("compressed votes require 1, 2, 4 or 8 bits")
+        if opt.ca_vote_scope == "pair" and self.distributed.topology != "one_peer_ring":
+            raise ValueError("pair votes require the one-peer ring")
         if self.optimizer.ca_projection_unit_cap and self.optimizer.ca_oracle != "projection":
             raise ValueError("ca_projection_unit_cap requires the projection oracle")
         if self.optimizer.ca_oracle_floor != "one" and self.optimizer.ca_oracle not in ("projection", "worker"):

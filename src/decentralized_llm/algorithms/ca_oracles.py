@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from decentralized_llm.algorithms import sign_accuracy
+from decentralized_llm.algorithms.momentum_vote import MomentumVote
 from decentralized_llm.algorithms.schedules import warmup_updates
 from decentralized_llm.config import Config
 from decentralized_llm.models.packed import ParameterLayout
@@ -71,6 +72,7 @@ class OracleState:
             if self.mode == "sign_accuracy"
             else None
         )
+        self.momentum = MomentumVote(arena, config, layout, len(self.layers)) if self.mode == "momentum_vote" else None
         self.shrinkage = (
             arena.new_zeros((3, len(self.layers), len(SHRINK_METRICS)), dtype=torch.float64)
             if config.optimizer.ca_oracle_floor != "one"
@@ -92,6 +94,8 @@ class OracleState:
             out["oracle_sign_stats"] = self.sign_stats
         if self.accuracy_stats is not None:
             out["oracle_accuracy_stats"] = self.accuracy_stats
+        if self.momentum is not None:
+            out.update(self.momentum.tensors())
         if self.shrinkage is not None:
             out["oracle_shrinkage"] = self.shrinkage
         return out
@@ -159,6 +163,9 @@ class OracleState:
                 )
             if lr > 0:
                 ca.u.lerp_(z.square(), 1 - cfg.ca_beta3)
+        elif self.momentum is not None:
+            assert target is not None
+            z = self.momentum.apply(self.layout, self.layer_index, m, d, g, target, step, active, phase, lr > 0)
         elif self.accuracy_stats is not None:
             assert target is not None
             if active:
