@@ -1,0 +1,56 @@
+{
+  "claim_id": "CA_MOMENTUM_TUNING_8192",
+  "mathematics": {
+    "assertion_tested": "Reproduce the 27 orthogonal screens and follow-up selections from raw trial endpoints, match 720 confirmation rows to the archived comparators, and reproduce 81 paired intervals and Holm decisions.",
+    "coefficient_domain": "Finite full-validation cross-entropies in nats/token, FP64 statistical inference.",
+    "conventions": "Positive gain equals comparator loss minus selected loss on the same training seed. Two-sided individual Student intervals and one two-sided Holm family.",
+    "inputs": [
+      "8,192-vocabulary 10M-preset C4 at 20 TPP, eight workers, complete and ring, FP32 and four bit widths at two quantization sites."
+    ],
+    "bounds": {
+      "arms": 27,
+      "paired_confirmation_rows": 720,
+      "family_size": 81
+    },
+    "non_claims": [
+      "Only the tested recipes, bit widths, topologies and token budget are covered."
+    ]
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/checks/raw_tuning.py",
+    "scripts/ca_momentum_tuning.py",
+    "scripts/report_ca_momentum_tuning.py",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/data/comparisons.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/data/selections.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/data/trials.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/data/slurm-jobs.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-8192/data/inputs.json",
+    "runs/ca-adamw/oracles/momentum-vote/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/data/paired-seeds.csv",
+    "runs/ca-momentum/tuning-8192/design.json",
+    "runs/ca-momentum/tuning-8192/manifests/screen.json",
+    "runs/ca-momentum/tuning-8192/manifests/refine.json",
+    "runs/ca-momentum/tuning-8192/manifests/finalists.json",
+    "runs/ca-momentum/tuning-8192/manifests/confirmation.json"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "SciPy",
+      "version": "1.18.1"
+    },
+    {
+      "name": "NumPy",
+      "version": "2.5.3"
+    }
+  ],
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  }
+}
