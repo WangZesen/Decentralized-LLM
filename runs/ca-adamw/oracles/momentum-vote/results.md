@@ -4,6 +4,53 @@
 
 **The precision needed for a message differed from the precision needed for a running estimate.** Four-bit messages retained 69–99% of the global FP32 gain by point estimate. Four-bit recurrent estimates increased loss on every all-eight-worker setup. Eight-bit recurrence improved over ordinary AdamW in all six comparisons after adjustment. No compressed arm established 90% retention under the prespecified family-wide test.
 
+## Absolute loss against tuned AWC and synchronous AdamW
+
+Mean final C4 validation loss in nats/token at 20 TPP. **Lower is better.** Within each column, every method uses the same seeds. The complete setups and the 32,000 ring use seeds 53–68. The 8,192 ring uses seeds 53–84. A synchronous run supplies the reference for either topology on the same seed. The two 8,192 synchronous means differ because the ring includes 16 additional seeds.
+
+| Method | 8,192 complete (16) | 8,192 ring (32) | 32,000 complete (16) | 32,000 ring (16) |
+|---|---:|---:|---:|---:|
+| Synchronous AdamW, eight workers, local clipping | 3.92899 | 3.93059 | 3.86607 | 3.86607 |
+| Independently tuned AWC AdamW | 3.96448 | 3.99173 | 3.89202 | 3.91838 |
+| AWC AdamW, correction off at the CA recipe | 3.96688 | 3.99760 | 3.89910 | 3.92027 |
+| FP32 momentum, all eight workers | 3.94574 | 3.96502 | 3.88123 | 3.90718 |
+| 4-bit momentum message, all eight workers | 3.95229 | 3.96899 | 3.88177 | 3.90728 |
+| 8-bit momentum message, all eight workers | 3.94836 | 3.96347 | 3.88096 | 3.90737 |
+| 8-bit recurrent momentum, all eight workers | 3.94753 | 3.96723 | 3.88223 | 3.90671 |
+| FP32 momentum, current ring neighbor | — | 3.98425 | — | 3.91561 |
+| 4-bit momentum message, current ring neighbor | — | 3.98763 | — | 3.91702 |
+| 8-bit momentum message, current ring neighbor | — | 3.98584 | — | 3.91486 |
+| 8-bit recurrent momentum, current ring neighbor | — | 3.98332 | — | 3.91485 |
+
+The independently tuned AWC row uses the ordinary AdamW recipe selected for each topology. The correction-off row uses the oracle’s optimizer settings with the gate disabled. All momentum rows use the frozen learning rate 0.015625. A ring-wide vote consults all eight workers at each step. A neighbor vote consults the current mixing partner.
+
+Across the four setups, the all-worker FP32 vote improved on independently tuned AWC by **0.01079–0.02670 nats/token**. Synchronous AdamW with local clipping still had **0.01516–0.04111** lower loss. The neighbor-only FP32 vote had smaller mean gains over tuned AWC, and both individual paired 95% intervals included zero.
+
+| FP32 vote | Gain over tuned AWC [95% CI] | Remaining gap to synchronous local-clip AdamW [95% CI] |
+|---|---:|---:|
+| 8,192 complete, all eight | 0.01874 [0.01503, 0.02244] | 0.01675 [0.01099, 0.02252] |
+| 8,192 ring, all eight | 0.02670 [0.01707, 0.03634] | 0.03443 [0.03064, 0.03823] |
+| 8,192 ring, neighbors | 0.00748 [-0.00167, 0.01664] | 0.05365 [0.04913, 0.05818] |
+| 32,000 complete, all eight | 0.01079 [0.00737, 0.01421] | 0.01516 [0.01027, 0.02005] |
+| 32,000 ring, all eight | 0.01120 [0.00777, 0.01463] | 0.04111 [0.03656, 0.04566] |
+| 32,000 ring, neighbors | 0.00277 [-0.00082, 0.00636] | 0.04954 [0.04418, 0.05491] |
+
+The gain is tuned AWC loss minus vote loss. The remaining gap is vote loss minus synchronous loss. Intervals are individual, two-sided paired Student intervals and describe this follow-up comparison. [Seed-level baseline losses](../data/paired-seeds.csv) · [Frozen baseline recipes](../data/selected-recipes.json) · [Seed-level momentum losses](data/paired-seeds.csv)
+
+### Synchronous and AWC tuning references
+
+The historical tuning reports also contain the following full-validation means on seeds 42–44. Those seeds were used for recipe selection and are distinct from the momentum confirmation seeds above. On the 32,000 ring, the original AWC tuning winner and the later independently retuned AWC use different weight decay and second-moment decay.
+
+| Previously selected baseline (seeds 42–44) | 8,192 | 32,000 |
+|---|---:|---:|
+| Synchronous AdamW, one worker | 3.95602 | 3.86547 |
+| Synchronous AdamW, eight workers, global clipping | 3.93316 | 3.86894 |
+| Synchronous AdamW, eight workers, global clipping at the local-clip winner’s settings | 3.92216 | 3.86624 |
+| Synchronous AdamW, eight workers, local clipping | 3.92578 | 3.86391 |
+| Synchronous AdamW, eight workers, local clipping and mean moments | 3.94735 | 3.87960 |
+| Tuned AWC AdamW, complete | 3.97098 | 3.89099 |
+| Tuned AWC AdamW, ring | 3.99064 | 3.91147 |
+
 ## Does pooling momentum improve on sign counting?
 
 Positive gain means lower full-validation cross-entropy than ordinary decentralized AdamW on the same seeds, in nats/token. The teacher evaluates the students’ minibatches at their mean weights. The worker-vote gates choose their signs from worker information. The positive Adam denominator makes a majority of momentum signs identical to a majority of update signs. Pooling raw first moments lets larger signals change which sign wins. A ring-wide vote uses all eight workers. A ring-neighbor vote uses the worker and its current reciprocal mixing partner.
