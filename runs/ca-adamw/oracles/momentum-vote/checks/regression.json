@@ -1,0 +1,67 @@
+{
+  "account": "naiss2026-4-1026-gpu",
+  "runs": [
+    {
+      "job": "6443775",
+      "test_suite": "CPU and GH200 correction and oracle tests",
+      "counts": {
+        "passed": 129
+      },
+      "log_sha256": "7f9f75d16bb5919761684aca73715c70d8d419a5a45482fa38a10194bf438547"
+    },
+    {
+      "job": "6443985",
+      "test_suite": "CPU and GH200 correction and oracle tests",
+      "counts": {
+        "passed": 129
+      },
+      "log_sha256": "6a35f3dda373fbe9602ff53bca5217d8905b6e180aa2964674660722931d9b35"
+    },
+    {
+      "job": "6444011",
+      "test_suite": "CPU and GH200 correction and oracle tests",
+      "counts": {
+        "passed": 129
+      },
+      "log_sha256": "1d06815a3a5896fed21fdbaa2a6d0cb8af4bf98200bd1d1fb7a95345ea27570d"
+    },
+    {
+      "job": "6444029_0",
+      "test_suite": "CPU regression shard 0",
+      "counts": {
+        "passed": 393,
+        "deselected": 14
+      },
+      "log_sha256": "3390a8407a8dc9e85b6f55cb82a0a054618eed2242b7daf6ec9705585677e3cc"
+    },
+    {
+      "job": "6444029_1",
+      "test_suite": "CPU regression shard 1",
+      "counts": {
+        "passed": 201,
+        "skipped": 1,
+        "deselected": 46
+      },
+      "log_sha256": "d8890c9f8ae983c3d154d9abeace5674c6b265f4472101e71885f4ffe9026bf1"
+    },
+    {
+      "job": "6444029_2",
+      "test_suite": "CPU regression shard 2",
+      "counts": {
+        "passed": 522,
+        "deselected": 39
+      },
+      "log_sha256": "643e5a3510ca4a2b93df36f100d2e9a4038712f3f84dba2d594d423c6ce772ce"
+    },
+    {
+      "job": "6444029_3",
+      "test_suite": "CPU regression shard 3",
+      "counts": {
+        "passed": 425,
+        "skipped": 2,
+        "deselected": 74
+      },
+      "log_sha256": "1fc3583aa1e58fc6c1cecd6dca25bdbff9316ff1358f250e8a967c30fc0ecb6b"
+    }
+  ]
+}

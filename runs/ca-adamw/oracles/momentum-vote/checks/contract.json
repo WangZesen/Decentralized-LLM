@@ -1,0 +1,51 @@
+{
+  "claim_id": "CA_MOMENTUM_VOTE",
+  "mathematics": {
+    "assertion_tested": "Recompute all 156 paired effects, intervals and Holm tests, 48 Fieller ratios and 12 precision thresholds using raw final validation records.",
+    "coefficient_domain": "FP64 paired Student and Fieller calculations",
+    "conventions": "Gains use ordinary minus candidate loss on a matched training seed. One Holm family covers all superiority and 90% retention tests.",
+    "inputs": [
+      "Eight workers, two vocabularies, complete and ring, global and ring-pair votes, four bit widths, two quantization sites, 16 or 32 matched seeds."
+    ],
+    "bounds": {
+      "planned_trials": 1568,
+      "family_size": 156,
+      "fieller_sets": 48,
+      "precision_decisions": 12
+    },
+    "non_claims": [
+      "Inference concerns the fixed eight-worker 10M-preset C4 recipes."
+    ]
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/momentum-vote/checks/raw_endpoints.py",
+    "scripts/report_ca_momentum.py",
+    "scripts/ca_momentum_study.py",
+    "runs/ca-adamw/oracles/momentum-vote/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/effects.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/retention.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/thresholds.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/trial-ledger.csv",
+    "runs/ca-adamw/oracles/momentum-vote/data/inputs.json",
+    "runs/ca-momentum/campaign/manifests/confirmation.json"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "SciPy",
+      "version": "1.18.1"
+    },
+    {
+      "name": "NumPy",
+      "version": "2.5.3"
+    }
+  ],
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  }
+}
