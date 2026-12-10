@@ -3,6 +3,7 @@
 import argparse
 import csv
 import subprocess
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -63,19 +64,28 @@ def accounting(root: Path, validated: list[dict], dest: Path):
         receipt = read(path)
         ids.add(receipt["job"])
         expected.update(f"{receipt['job']}_{i}" for i in range(receipt["tasks"]))
-    query = subprocess.check_output(
-        ["sacct", "-nXP", "-j", ",".join(sorted(ids)), "-o", "JobID%55,Account%40,State%30,AllocTRES%180,ExitCode"],
-        text=True,
-    )
-    jobs = [
-        dict(zip(("job", "account", "state", "resources", "exit_code"), line.split("|"), strict=True))
-        for line in query.splitlines()
-        if line.strip()
+    fields = ("job", "account", "state", "resources", "exit_code")
+    command = [
+        "sacct",
+        "-nXP",
+        "-j",
+        ",".join(sorted(ids)),
+        "-o",
+        "JobID%55,Account%40,State%30,AllocTRES%180,ExitCode",
     ]
-    states = {r["job"]: r for r in jobs if r["job"] in expected}
-    assert set(states) == expected and all(
-        r["account"] == ACCOUNT and "gres/gpu=1" in r["resources"] for r in states.values()
-    )
+    # A worker writes its final outcome before SLURM finishes recording the array task.
+    for _ in range(30):
+        response = subprocess.check_output(command, text=True)
+        jobs = (dict(zip(fields, line.split("|"), strict=True)) for line in response.splitlines() if line.strip())
+        states = {r["job"]: r for r in jobs if r["job"] in expected}
+        if set(states) == expected and all(
+            r["state"] not in ("PENDING", "RUNNING", "COMPLETING") for r in states.values()
+        ):
+            break
+        time.sleep(4)
+    else:
+        raise RuntimeError("SLURM accounting has not finalized every submitted array task")
+    assert all(r["account"] == ACCOUNT and "gres/gpu=1" in r["resources"] for r in states.values())
     assert all(r["job"] in states for r in validated if r["origin"] == "new")
     csv_file(dest / "slurm-jobs.csv", list(states.values()))
 
