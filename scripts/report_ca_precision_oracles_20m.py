@@ -84,7 +84,13 @@ def assemble(root, report):
             cfg = next(e["config"] for e in events if e["event"] == "session_start")
             assert tuple(cfg["model"][k] for k in ("layers", "width", "heads", "ffn_width")) == (8, 320, 5, 896)
             ok = rec["status"] == "complete"
-            rates = dict(fp32_agreement=None, teacher_agreement=None, teacher_weighted_agreement=None, tie_rate=None)
+            rates = dict(
+                fp32_agreement=None,
+                teacher_agreement=None,
+                fp32_teacher_agreement=None,
+                teacher_weighted_agreement=None,
+                tie_rate=None,
+            )
             diag_name = DIAGNOSTICS.get(row["values"].get("ca_oracle"))
             diag_sha = None
             if ok and diag_name:
@@ -97,6 +103,7 @@ def assemble(root, report):
                     rates.update(
                         fp32_agreement=d["fp32_agree"] / d["votes"],
                         teacher_agreement=d["teacher_correct"] / d["teacher_nonzero"],
+                        fp32_teacher_agreement=d["fp32_teacher_correct"] / d["teacher_nonzero"],
                         teacher_weighted_agreement=d["correct_abs"] / d["teacher_abs"],
                         tie_rate=d["ties"] / d["votes"],
                     )
@@ -195,6 +202,7 @@ def summarize(ledger, report):
             "consensus",
             "fp32_agreement",
             "teacher_agreement",
+            "fp32_teacher_agreement",
             "teacher_weighted_agreement",
             "tie_rate",
         ):

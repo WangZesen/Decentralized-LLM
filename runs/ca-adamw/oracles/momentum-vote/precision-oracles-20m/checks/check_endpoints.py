@@ -91,6 +91,7 @@ def main():
                 n = dict(zip(doc["metrics"], totals, strict=True))
                 eq(row["fp32_agreement"], n["fp32_agree"] / n["votes"])
                 eq(row["teacher_agreement"], n["teacher_correct"] / n["teacher_nonzero"])
+                eq(row["fp32_teacher_agreement"], n["fp32_teacher_correct"] / n["teacher_nonzero"])
         else:
             assert rec["status"] == "diverged" and not row["loss"]
             value = np.nan
