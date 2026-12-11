@@ -1,0 +1,187 @@
+{
+  "schema_version": 2,
+  "claim_id": "20M_PRECISION_ORACLES",
+  "repository": {
+    "commit": "c1f965ee9b6e883acc6843239cf2b1daffb93f2b",
+    "dirty": true
+  },
+  "command": [
+    "/nobackup/proj/flash/naiss2024-23-12/personal/zesen/Decentralized-LLM/.venv-x86_64/bin/python",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/checks/check_endpoints.py"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "runner-python",
+        "version": "3.9.25"
+      },
+      {
+        "name": "Python",
+        "version": "3.14.5"
+      },
+      {
+        "name": "NumPy",
+        "version": "2.5.3"
+      },
+      {
+        "name": "SciPy",
+        "version": "1.18.1"
+      }
+    ],
+    "hardware": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+  },
+  "mathematics": {
+    "assertion_tested": "Reconstruct full-validation loss and direction agreement at fixed 20M settings, identifying each estimator from its logged configuration, and verify paired comparisons.",
+    "coefficient_domain": "Finite FP64 cross-entropies and sign-agreement proportions.",
+    "conventions": "Positive gain means lower treatment loss. Two-sided individual paired Student intervals and Holm within five declared contrast families.",
+    "inputs": [
+      "C4 at 20 TPP, eight workers, complete or alternating ring, 32,000-token vocabulary and seeds 53 to 68."
+    ],
+    "bounds": {
+      "seeds": 16,
+      "new_trials": 160,
+      "reused_trials": 112,
+      "comparisons": 25
+    },
+    "non_claims": [
+      "Conditional on the frozen recipes, packed execution, precision options and finite seed set."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-12-11T15:10:41.737250+00:00",
+    "runtime_seconds": 0.873036,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 210.0,
+    "max_output_bytes": 100000,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": 1,
+      "max_threads": 1
+    },
+    "missing_results": [],
+    "invalid_results": []
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/checks/check_endpoints.py",
+    "scripts/ca_precision_oracles_20m.py",
+    "scripts/report_ca_precision_oracles_20m.py",
+    "scripts/report_ca_momentum.py",
+    "runs/ca-momentum/precision-oracles-20m/inputs.json",
+    "runs/ca-momentum/precision-oracles-20m/design.json",
+    "runs/ca-momentum/precision-oracles-20m/manifests/confirmation.json",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/trials.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/means.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/comparisons.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/slurm-jobs.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/inputs.json",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/paired-seeds.csv"
+  ],
+  "input_artifacts": [
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/checks/check_endpoints.py",
+      "sha256": "c94afa8625abecb25f22135214de97963537634b523da43e227ccadd0277cd42",
+      "sha256_after": "c94afa8625abecb25f22135214de97963537634b523da43e227ccadd0277cd42"
+    },
+    {
+      "path": "scripts/ca_precision_oracles_20m.py",
+      "sha256": "bd4cb7c7e2874c7d2b6198771c925d3191b113e193bae278e31e5ce8c8362427",
+      "sha256_after": "bd4cb7c7e2874c7d2b6198771c925d3191b113e193bae278e31e5ce8c8362427"
+    },
+    {
+      "path": "scripts/report_ca_precision_oracles_20m.py",
+      "sha256": "8de63aad4916e255f229d248c4ef641366798abfb72566d8ba845dacaf6e4478",
+      "sha256_after": "8de63aad4916e255f229d248c4ef641366798abfb72566d8ba845dacaf6e4478"
+    },
+    {
+      "path": "scripts/report_ca_momentum.py",
+      "sha256": "51117beee67e835fce78c33ede0afde81d276919eb8ad819208580f68671e10e",
+      "sha256_after": "51117beee67e835fce78c33ede0afde81d276919eb8ad819208580f68671e10e"
+    },
+    {
+      "path": "runs/ca-momentum/precision-oracles-20m/inputs.json",
+      "sha256": "f4fca8419e58f51752ba9e276f119e3cf7c1593e593813e1d7209143c50d8283",
+      "sha256_after": "f4fca8419e58f51752ba9e276f119e3cf7c1593e593813e1d7209143c50d8283"
+    },
+    {
+      "path": "runs/ca-momentum/precision-oracles-20m/design.json",
+      "sha256": "6964eca3306521cca452e0d12ca62b0ff4a745141b63f1e66cfdfe20442b92cf",
+      "sha256_after": "6964eca3306521cca452e0d12ca62b0ff4a745141b63f1e66cfdfe20442b92cf"
+    },
+    {
+      "path": "runs/ca-momentum/precision-oracles-20m/manifests/confirmation.json",
+      "sha256": "c2670145ef00a2585f97d38aa12a6804a6f633a727a24edd5a5f1789b4f67514",
+      "sha256_after": "c2670145ef00a2585f97d38aa12a6804a6f633a727a24edd5a5f1789b4f67514"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/trials.csv",
+      "sha256": "ff40929d935c086f2c2d893d03872ab8e7c0b12c80dc47c2a6aceae3a317cc94",
+      "sha256_after": "ff40929d935c086f2c2d893d03872ab8e7c0b12c80dc47c2a6aceae3a317cc94"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/means.csv",
+      "sha256": "1901ca781822b00ed190b871b180603c4078bb9319dfc9f8a30e525331435eca",
+      "sha256_after": "1901ca781822b00ed190b871b180603c4078bb9319dfc9f8a30e525331435eca"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/comparisons.csv",
+      "sha256": "3ea370b1aa726a7e54d123c348973444cd2687aa2293b556ea8d16ed88ccaa84",
+      "sha256_after": "3ea370b1aa726a7e54d123c348973444cd2687aa2293b556ea8d16ed88ccaa84"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/slurm-jobs.csv",
+      "sha256": "0d572284a4f2bce74532a0b4db160af2a616d9223f4db88a55a260af0d21046d",
+      "sha256_after": "0d572284a4f2bce74532a0b4db160af2a616d9223f4db88a55a260af0d21046d"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/inputs.json",
+      "sha256": "d600e7093ebf839c7f28cb4ec6fb367ad0aafd4bf79ded9b5f15589548f84f71",
+      "sha256_after": "d600e7093ebf839c7f28cb4ec6fb367ad0aafd4bf79ded9b5f15589548f84f71"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/paired-seeds.csv",
+      "sha256": "ccea04294687fb50a19a755bab5c2e19bc9c043e28c3c3dae6d860de8e4b15de",
+      "sha256_after": "ccea04294687fb50a19a755bab5c2e19bc9c043e28c3c3dae6d860de8e4b15de"
+    }
+  ],
+  "output_directory": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/checks/endpoint-audit",
+  "declared_results": [],
+  "outputs": [
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/checks/endpoint-audit/stdout.txt",
+      "sha256": "575226e6a9ba35d708355bb4e7b68438215a381d97f76760e83904c7b0116760",
+      "kind": "log"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/checks/endpoint-audit/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "log"
+    }
+  ],
+  "checks": [
+    {
+      "check": "input hashes unchanged",
+      "passed": true
+    },
+    {
+      "check": "process exited successfully within enforced limits",
+      "passed": true
+    },
+    {
+      "check": "declared result files are present and regular",
+      "passed": true
+    }
+  ],
+  "result": "Run completed; mathematical assertion requires interpretation and review.",
+  "residual_risks": [
+    "Command success does not establish the mathematical interpretation.",
+    "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+    "The thread cap uses conventional environment variables; a child program may ignore them."
+  ]
+}

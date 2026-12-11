@@ -1,0 +1,14 @@
+{
+  "checks/check_endpoints.py": "c94afa8625abecb25f22135214de97963537634b523da43e227ccadd0277cd42",
+  "checks/contract.json": "1e7a457b17ea5249675cea3e9b95bf38d2db0fd8d41a9bd07ff4be9a61549d8d",
+  "checks/endpoint-audit/manifest.json": "31311b6c53db524a341b8ada455a2c2ee8e8c05a54bbbce52de7d0c26fd7e903",
+  "checks/endpoint-audit/stdout.txt": "575226e6a9ba35d708355bb4e7b68438215a381d97f76760e83904c7b0116760",
+  "checks/matched_reference.py": "9f19c4c899dc5d8b4987a8d688ce3f2f3d2f70dca3cc713ad1f3a4d308f398de",
+  "data/comparisons.csv": "3ea370b1aa726a7e54d123c348973444cd2687aa2293b556ea8d16ed88ccaa84",
+  "data/exploratory-precision-vs-matched.csv": "c2408db4d189fd6d48eff3ff1800f589042871c2e485003bc45a9d632efb23f4",
+  "data/inputs.json": "d600e7093ebf839c7f28cb4ec6fb367ad0aafd4bf79ded9b5f15589548f84f71",
+  "data/means.csv": "1901ca781822b00ed190b871b180603c4078bb9319dfc9f8a30e525331435eca",
+  "data/slurm-jobs.csv": "0d572284a4f2bce74532a0b4db160af2a616d9223f4db88a55a260af0d21046d",
+  "data/trials.csv": "ff40929d935c086f2c2d893d03872ab8e7c0b12c80dc47c2a6aceae3a317cc94",
+  "figures/paired-gains.svg": "31b68d23c290953eee2377a618999a3f0a9807b3c3ce32a40e86ca939401c771"
+}
