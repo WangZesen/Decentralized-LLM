@@ -1,0 +1,364 @@
+{
+  "training": {
+    "source_commit": "2a3e2937b53c407abeba8822cc1fc7000cda3943",
+    "account": "naiss2026-3-205-gpu",
+    "preset": "20m",
+    "baselines": [
+      {
+        "vocab": 32000,
+        "topology": "cmp",
+        "study": "20m-awc-8w-cmp-512c-128bs-20tpp-lr-wd-betas-warmup4",
+        "cache": "e4c79d321adf7c4140a33d7f2413c0c7f88979cc7364a8ec3f82ad43e37d7c93",
+        "winner": {
+          "id": "2caeb5b48eb4d7871d81a2cae13268d025ed0e78bdfb1b97ccabaf0e0a45c45b",
+          "values": {
+            "optimizer.lr": 0.03125,
+            "optimizer.weight_decay": 0.025,
+            "optimizer.beta1": 0.948683298050514,
+            "optimizer.beta2": 0.996712898272925
+          },
+          "labels": {
+            "optimizer.lr": {
+              "value": 0.03125,
+              "expression": "2^-5",
+              "base": 2.0,
+              "exponent": -5.0
+            },
+            "optimizer.beta1": {
+              "value": 0.948683298050514,
+              "expression": "0.9^0.5",
+              "base": 0.9,
+              "exponent": 0.5
+            },
+            "optimizer.beta2": {
+              "value": 0.996712898272925,
+              "expression": "0.9^0.03125",
+              "base": 0.9,
+              "exponent": 0.03125
+            }
+          },
+          "mean_loss": 3.564915841130957,
+          "std_loss": 0.0010462457488980108,
+          "seeds": [
+            {
+              "seed": 42,
+              "loss": 3.564153778371144,
+              "trial_id": "1141e5223cb5136681b52e2e55cdb32bb6285cdeda26d2424ebe633508a627d6"
+            },
+            {
+              "seed": 43,
+              "loss": 3.5661087071181985,
+              "trial_id": "87cfe9465d2b3971f73d277ddb0c91e12c686364e0b3fdbfaf80f10fd8ed2300"
+            },
+            {
+              "seed": 44,
+              "loss": 3.564485037903528,
+              "trial_id": "17ba79dd64729f72ff281ba7c662e8be2315b0cbbeeaa0b19a7f73154a2a8c5f"
+            }
+          ]
+        },
+        "sha256": {
+          "winner.yaml": "c2bd183740097102b7152aee3c05f4fbd988ecc1752d13153a2de559e33afa21",
+          "report.json": "f3b2befc002bcbccd7f08ca4df5a7498d787ecf21d2149933226bdbf3fe5912c"
+        }
+      },
+      {
+        "vocab": 32000,
+        "topology": "ring",
+        "study": "20m-awc-8w-ring-512c-128bs-20tpp-lr-wd-betas-warmup4",
+        "cache": "e4c79d321adf7c4140a33d7f2413c0c7f88979cc7364a8ec3f82ad43e37d7c93",
+        "winner": {
+          "id": "9ec1bb47d505767db2f1bf2ab04cd97bccd73466f5c4c24203e6f7e01ec9d0f9",
+          "values": {
+            "optimizer.lr": 0.015625,
+            "optimizer.weight_decay": 0.05,
+            "optimizer.beta1": 0.974003746425297,
+            "optimizer.beta2": 0.999794238914572
+          },
+          "labels": {
+            "optimizer.lr": {
+              "value": 0.015625,
+              "expression": "2^-6",
+              "base": 2.0,
+              "exponent": -6.0
+            },
+            "optimizer.beta1": {
+              "value": 0.974003746425297,
+              "expression": "0.9^0.25",
+              "base": 0.9,
+              "exponent": 0.25
+            },
+            "optimizer.beta2": {
+              "value": 0.999794238914572,
+              "expression": "0.9^0.001953125",
+              "base": 0.9,
+              "exponent": 0.001953125
+            }
+          },
+          "mean_loss": 3.5734143847101554,
+          "std_loss": 0.0004936748925799384,
+          "seeds": [
+            {
+              "seed": 42,
+              "loss": 3.5729286840725516,
+              "trial_id": "c4a0102784a4e429e76321f4e5d2ec7af44b93d43ee2fc56264a51ce41f758d1"
+            },
+            {
+              "seed": 43,
+              "loss": 3.573398805023855,
+              "trial_id": "303e58d8eee95c93984b8d30c42a4435e2283aebf14094d025bd8e0ea0963161"
+            },
+            {
+              "seed": 44,
+              "loss": 3.5739156650340598,
+              "trial_id": "774980b2526d34baa2080a58ffe9556a98549cc1f55439e994070009722976ff"
+            }
+          ]
+        },
+        "sha256": {
+          "winner.yaml": "da34e891c693bec7d784427c256fe1ffab1cfffc1a5333a3fcfb9c33a54b276c",
+          "report.json": "8dc89fd4a9c98ea971082a1dcecaaade3af7a56cdbbe39e14d5b56e1bc0c0618"
+        }
+      }
+    ],
+    "research_note_sha256": "7bff4dca796e25868e7328e53bf3786819c5e52817645859ce3733086e11e835"
+  },
+  "design": {
+    "cmp": {
+      "global-message-4": {
+        "base": {
+          "lr": 0.015625,
+          "weight_decay": 0.1,
+          "beta1": 0.948683298050514,
+          "beta2": 0.996712898272925,
+          "name": "ca_adamw",
+          "ca_gamma": 0.5,
+          "ca_warmup_steps": 0,
+          "ca_oracle": "momentum_vote",
+          "ca_vote_scope": "global",
+          "ca_vote_source": "message",
+          "ca_vote_bits": 4
+        },
+        "awc": {
+          "name": "adamw",
+          "lr": 0.03125,
+          "weight_decay": 0.025,
+          "beta1": 0.948683298050514,
+          "beta2": 0.996712898272925
+        },
+        "transfer": {
+          "lr": 0.0078125,
+          "weight_decay": 0.1,
+          "beta1": 0.948683298050514,
+          "beta2": 0.996712898272925,
+          "name": "ca_adamw",
+          "ca_gamma": 0.5,
+          "ca_warmup_steps": 0,
+          "ca_oracle": "momentum_vote",
+          "ca_vote_scope": "global",
+          "ca_vote_source": "message",
+          "ca_vote_bits": 4
+        },
+        "refinement_grid": {
+          "lr": [
+            0.001953125,
+            0.00390625,
+            0.0078125,
+            0.015625,
+            0.03125,
+            0.0625,
+            0.125
+          ],
+          "weight_decay": [
+            0.0,
+            0.025,
+            0.1,
+            0.2,
+            0.4,
+            0.8,
+            1.6
+          ],
+          "beta1": [
+            0.0,
+            0.5,
+            0.81,
+            0.9,
+            0.948683298050514,
+            0.974003746425297,
+            0.986916281366002
+          ],
+          "beta2": [
+            0.5,
+            0.81,
+            0.948683298050514,
+            0.986916281366002,
+            0.996712898272925,
+            0.999177209649191,
+            0.999794238914572
+          ]
+        }
+      }
+    },
+    "ring": {
+      "global-message-4": {
+        "base": {
+          "lr": 0.015625,
+          "weight_decay": 0.2,
+          "beta1": 0.974003746425297,
+          "beta2": 0.996712898272925,
+          "name": "ca_adamw",
+          "ca_gamma": 0.5,
+          "ca_beta3": 0.9,
+          "ca_warmup_steps": 500,
+          "ca_oracle": "momentum_vote",
+          "ca_vote_scope": "global",
+          "ca_vote_source": "message",
+          "ca_vote_bits": 4
+        },
+        "awc": {
+          "name": "adamw",
+          "lr": 0.015625,
+          "weight_decay": 0.05,
+          "beta1": 0.974003746425297,
+          "beta2": 0.999794238914572
+        },
+        "transfer": {
+          "lr": 0.0078125,
+          "weight_decay": 0.2,
+          "beta1": 0.974003746425297,
+          "beta2": 0.996712898272925,
+          "name": "ca_adamw",
+          "ca_gamma": 0.5,
+          "ca_beta3": 0.9,
+          "ca_warmup_steps": 500,
+          "ca_oracle": "momentum_vote",
+          "ca_vote_scope": "global",
+          "ca_vote_source": "message",
+          "ca_vote_bits": 4
+        },
+        "refinement_grid": {
+          "lr": [
+            0.001953125,
+            0.00390625,
+            0.0078125,
+            0.015625,
+            0.03125,
+            0.0625,
+            0.125
+          ],
+          "weight_decay": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.4,
+            0.8,
+            1.6
+          ],
+          "beta1": [
+            0.0,
+            0.5,
+            0.81,
+            0.9,
+            0.948683298050514,
+            0.974003746425297,
+            0.986916281366002
+          ],
+          "beta2": [
+            0.5,
+            0.81,
+            0.948683298050514,
+            0.986916281366002,
+            0.996712898272925,
+            0.999177209649191,
+            0.999794238914572
+          ]
+        }
+      },
+      "pair-message-4": {
+        "base": {
+          "lr": 0.015625,
+          "weight_decay": 0.2,
+          "beta1": 0.974003746425297,
+          "beta2": 0.996712898272925,
+          "name": "ca_adamw",
+          "ca_gamma": 0.5,
+          "ca_beta3": 0.9,
+          "ca_warmup_steps": 500,
+          "ca_oracle": "momentum_vote",
+          "ca_vote_scope": "pair",
+          "ca_vote_source": "message",
+          "ca_vote_bits": 4
+        },
+        "awc": {
+          "name": "adamw",
+          "lr": 0.015625,
+          "weight_decay": 0.05,
+          "beta1": 0.974003746425297,
+          "beta2": 0.999794238914572
+        },
+        "transfer": {
+          "lr": 0.0078125,
+          "weight_decay": 0.2,
+          "beta1": 0.974003746425297,
+          "beta2": 0.996712898272925,
+          "name": "ca_adamw",
+          "ca_gamma": 0.5,
+          "ca_beta3": 0.9,
+          "ca_warmup_steps": 500,
+          "ca_oracle": "momentum_vote",
+          "ca_vote_scope": "pair",
+          "ca_vote_source": "message",
+          "ca_vote_bits": 4
+        },
+        "refinement_grid": {
+          "lr": [
+            0.001953125,
+            0.00390625,
+            0.0078125,
+            0.015625,
+            0.03125,
+            0.0625,
+            0.125
+          ],
+          "weight_decay": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.4,
+            0.8,
+            1.6
+          ],
+          "beta1": [
+            0.0,
+            0.5,
+            0.81,
+            0.9,
+            0.948683298050514,
+            0.974003746425297,
+            0.986916281366002
+          ],
+          "beta2": [
+            0.5,
+            0.81,
+            0.948683298050514,
+            0.986916281366002,
+            0.996712898272925,
+            0.999177209649191,
+            0.999794238914572
+          ]
+        }
+      }
+    }
+  },
+  "source_sha256": "7ecfe165ba26a9fe3681c8ca492ed7e76686764af746016d4be06ea1099dc7c8",
+  "manifests": {
+    "screen": "936ef5d7d140c5b0570fbfc4eb0f6f3a5017f698538d5f519190c6d771d1116c",
+    "refine": "4829fb1963dba4d179479f3e00d82c432261f419185b72cd08086558d68f0e85",
+    "finalists": "8fa98ad286f594b4b3a5c98b8dd0ce5f96986340f36b87e23d49607ce8f82dde",
+    "confirmation": "4f8aa0c8a138aa4fe285b316606cfbe000930e329e6e7fd0bec95247bc581b36"
+  }
+}
