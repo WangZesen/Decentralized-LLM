@@ -1,0 +1,54 @@
+{
+  "claim_id": "20M_PRECISION_ORACLES",
+  "mathematics": {
+    "assertion_tested": "Reconstruct full-validation loss and direction agreement at fixed 20M settings, identifying each estimator from its logged configuration, and verify paired comparisons.",
+    "coefficient_domain": "Finite FP64 cross-entropies and sign-agreement proportions.",
+    "conventions": "Positive gain means lower treatment loss. Two-sided individual paired Student intervals and Holm within five declared contrast families.",
+    "inputs": [
+      "C4 at 20 TPP, eight workers, complete or alternating ring, 32,000-token vocabulary and seeds 53 to 68."
+    ],
+    "bounds": {
+      "seeds": 16,
+      "new_trials": 160,
+      "reused_trials": 112,
+      "comparisons": 25
+    },
+    "non_claims": [
+      "Conditional on the frozen recipes, packed execution, precision options and finite seed set."
+    ]
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/checks/check_endpoints.py",
+    "scripts/ca_precision_oracles_20m.py",
+    "scripts/report_ca_precision_oracles_20m.py",
+    "scripts/report_ca_momentum.py",
+    "runs/ca-momentum/precision-oracles-20m/inputs.json",
+    "runs/ca-momentum/precision-oracles-20m/design.json",
+    "runs/ca-momentum/precision-oracles-20m/manifests/confirmation.json",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/trials.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/means.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/comparisons.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/slurm-jobs.csv",
+    "runs/ca-adamw/oracles/momentum-vote/precision-oracles-20m/data/inputs.json",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/paired-seeds.csv"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "NumPy",
+      "version": "2.5.3"
+    },
+    {
+      "name": "SciPy",
+      "version": "1.18.1"
+    }
+  ],
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  }
+}

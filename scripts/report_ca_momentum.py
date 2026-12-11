@@ -28,10 +28,12 @@ from decentralized_llm.runtime import source_digest
 LAYERS = ("embedding", *(f"blocks.{i}" for i in range(8)), "norm")
 
 
-def diagnostics(path: Path, row: dict):
+def diagnostics(path: Path, row: dict, *, steps: int | None = None, parameters: int | None = None):
     doc = read(path)
     v = row["vocab"]
-    assert doc["steps"] == STEPS[v] and tuple(doc["layers"]) == LAYERS
+    steps = STEPS[v] if steps is None else steps
+    parameters = PARAMETERS[v] if parameters is None else parameters
+    assert doc["steps"] == steps and tuple(doc["layers"]) == LAYERS
     assert tuple(doc["phases"]) == PHASES and tuple(doc["metrics"]) == METRICS
     a = np.asarray(doc["sums"], dtype=np.float64)
     assert a.shape == (3, len(LAYERS), len(METRICS)) and np.isfinite(a).all() and (a >= 0).all()
@@ -46,10 +48,10 @@ def diagnostics(path: Path, row: dict):
     assert np.array_equal(sum(d[f"flips_{b}"] for b in BINS), d["votes"] - d["fp32_agree"])
     assert all((d[f"margin_{b}"] >= d[f"flips_{b}"]).all() for b in BINS)
     # The first update has no preceding positive LR. The final cosine update has zero LR.
-    step = np.arange(max(1, row["values"].get("ca_warmup_steps", 100)), STEPS[v] - 1)
-    warm_end = round(4 * PARAMETERS[v] / 65536)
-    phase = np.where(step < warm_end, 0, np.where(step >= int(0.9 * STEPS[v]), 2, 1))
-    np.testing.assert_array_equal(d["votes"].sum(1), np.bincount(phase, minlength=3) * (8 * PARAMETERS[v]))
+    step = np.arange(max(1, row["values"].get("ca_warmup_steps", 100)), steps - 1)
+    warm_end = round(4 * parameters / 65536)
+    phase = np.where(step < warm_end, 0, np.where(step >= int(0.9 * steps), 2, 1))
+    np.testing.assert_array_equal(d["votes"].sum(1), np.bincount(phase, minlength=3) * (8 * parameters))
     if row["values"]["ca_vote_source"] == "momentum":
         assert np.array_equal(d["votes"], d["fp32_agree"]) and np.array_equal(d["ties"], d["fp32_ties"])
         assert np.array_equal(d["teacher_correct"], d["fp32_teacher_correct"])
