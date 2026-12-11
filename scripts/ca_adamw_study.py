@@ -35,8 +35,8 @@ def read(path: Path):
     return json.loads(path.read_text())
 
 
-def archive(root: Path, vocab: int, topology: str):
-    name = f"10m-awc-8w-{topology}-512c-128bs-20tpp-lr-wd-betas-warmup4"
+def archive(root: Path, vocab: int, topology: str, preset: str = "10m"):
+    name = f"{preset}-awc-8w-{topology}-512c-128bs-20tpp-lr-wd-betas-warmup4"
     if vocab == 8192:
         name += "-bpe8192-extended"
     return root.parents[1] / "r-tuning" / name
@@ -160,7 +160,15 @@ def cell_rows(root: Path, stage: str, vocab: int, topo: str):
     return rows
 
 
-def prepare(root: Path, revision: str, *, research_note: Path | None = None) -> None:
+def prepare(
+    root: Path,
+    revision: str,
+    *,
+    research_note: Path | None = None,
+    preset: str = "10m",
+    cells: Sequence[tuple[int, str]] = CELLS,
+    account: str = ACCOUNT,
+) -> None:
     """Pin one feature-branch tree for every batch and record the historical inputs."""
     research_note = research_note or root.parent / "CA-AdamW_Research_Note.pdf"
     repo = root.parents[2]
@@ -184,8 +192,8 @@ def prepare(root: Path, revision: str, *, research_note: Path | None = None) -> 
     marker.write_text(str(dest) + "\n")
     (root / "slurm").mkdir(exist_ok=True)
     sources = []
-    for vocab, topo in CELLS:
-        base = archive(root, vocab, topo)
+    for vocab, topo in cells:
+        base = archive(root, vocab, topo, preset)
         report = read(base / "report.json")
         sources.append(
             dict(
@@ -204,7 +212,8 @@ def prepare(root: Path, revision: str, *, research_note: Path | None = None) -> 
         root / "inputs.json",
         dict(
             source_commit=commit,
-            account=ACCOUNT,
+            account=account,
+            preset=preset,
             baselines=sources,
             research_note_sha256=hashlib.sha256(research_note.read_bytes()).hexdigest(),
         ),
@@ -239,7 +248,7 @@ def submit(
     args = [
         "sbatch",
         "--parsable",
-        f"--account={ACCOUNT}",
+        f"--account={read(root / 'inputs.json')['account']}",
         "--partition=gpu",
         "--nodes=1",
         "--ntasks=1",
@@ -326,6 +335,7 @@ def train_trial(root: Path, row: Row):
     import torch
 
     from decentralized_llm.config import Config
+    from decentralized_llm.data.cache import training_boundaries
     from decentralized_llm.runtime import NonfiniteUpdateError
     from decentralized_llm.training.loop import train
 
@@ -339,7 +349,12 @@ def train_trial(root: Path, row: Row):
         if result(root, row):
             return
         trial = dest / f"attempt-{len(list(dest.glob('attempt-*'))) + 1:02d}"
-        raw = yaml.safe_load((archive(root, row["vocab"], row["topology"]) / "winner.yaml").read_text())
+        inputs = read(root / "inputs.json")
+        base = next(b for b in inputs["baselines"] if (b["vocab"], b["topology"]) == (row["vocab"], row["topology"]))
+        template = (root.parents[1] / "r-tuning" / base["study"] / "winner.yaml").read_bytes()
+        if hashlib.sha256(template).hexdigest() != base["sha256"]["winner.yaml"]:
+            raise ValueError(f"baseline template changed for {base['study']}")
+        raw = yaml.safe_load(template)
         raw["optimizer"].update(row["values"])
         raw["runtime"].update(output_dir=str(trial), seed=row["seed"])
         raw["launcher"]["environment_script"] = str(root.parents[2] / "scripts/environment.sh")
@@ -355,9 +370,10 @@ def train_trial(root: Path, row: Row):
             attempt=trial.name,
             job=os.environ["SLURM_ARRAY_JOB_ID"],
             task=os.environ["SLURM_ARRAY_TASK_ID"],
-            account=os.environ.get("SLURM_JOB_ACCOUNT", ACCOUNT),
+            account=os.environ.get("SLURM_JOB_ACCOUNT", inputs["account"]),
             source=Path(__file__).resolve().parents[1].name,
         )
+        assert receipt["account"] == inputs["account"]
         try:
             progress = train(cfg, backend_factory=factory)
         except NonfiniteUpdateError as exc:
@@ -365,7 +381,9 @@ def train_trial(root: Path, row: Row):
             return
         validation = progress["validation"]
         assert validation["split"] == "full" and validation["validation_complete"] and math.isfinite(validation["loss"])
-        assert progress["step"] == {8192: 1606, 32000: 3001}[row["vocab"]]
+        blocks = training_boundaries(cfg, cfg.model.parameter_count)[-1]
+        assert progress["cursor"] == blocks
+        assert progress["step"] == blocks // (cfg.training.batch_tokens // cfg.model.context_length)
         assert validation["tokens"] == {8192: 205067297, 32000: 197411295}[row["vocab"]]
         if row["shadow"]:
             assert (trial / "shadow.npz").is_file()
