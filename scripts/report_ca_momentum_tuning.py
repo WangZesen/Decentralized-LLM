@@ -57,7 +57,7 @@ def stats(base: np.ndarray, selected: np.ndarray):
     )
 
 
-def accounting(root: Path, validated: list[dict], dest: Path):
+def accounting(root: Path, validated: list[dict], dest: Path, *, account: str = ACCOUNT):
     ids = set()
     expected = set()
     for path in (root / "slurm").glob("*.json"):
@@ -85,7 +85,7 @@ def accounting(root: Path, validated: list[dict], dest: Path):
         time.sleep(4)
     else:
         raise RuntimeError("SLURM accounting has not finalized every submitted array task")
-    assert all(r["account"] == ACCOUNT and "gres/gpu=1" in r["resources"] for r in states.values())
+    assert all(r["account"] == account and "gres/gpu=1" in r["resources"] for r in states.values())
     assert all(r["job"] in states for r in validated if r["origin"] == "new")
     csv_file(dest / "slurm-jobs.csv", list(states.values()))
 

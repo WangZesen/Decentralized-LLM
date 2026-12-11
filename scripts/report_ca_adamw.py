@@ -164,7 +164,7 @@ def archived_references(root: Path, out: Path):
     return references
 
 
-def verify_endpoint(root: Path, row: dict, receipt: dict, expected: dict):
+def verify_endpoint(root: Path, row: dict, receipt: dict, expected: dict, *, expected_steps: int | None = None):
     """Match the logged execution, data and final evaluation to the frozen candidate."""
     path = root / "trials" / row["id"] / receipt["attempt"]
     cfg = yaml.safe_load((path / "config.yaml").read_text())
@@ -180,14 +180,15 @@ def verify_endpoint(root: Path, row: dict, receipt: dict, expected: dict):
     run = next(e for e in events if e["event"] == "run")
     assert run["cache"] == expected["cache"] and run["world_size"] == 8 and run["physical_gpu_count"] == 1
     assert run["initialization"] == "shared_seed_v1" and run["sampling"]["data_reuse_factor"] == 1
-    assert run["sampling"]["unique_training_tokens"] == {8192: 105250816, 32000: 196673536}[row["vocab"]]
+    steps = expected_steps if expected_steps is not None else {8192: 1606, 32000: 3001}[row["vocab"]]
+    assert run["sampling"]["unique_training_tokens"] == steps * cfg["training"]["batch_tokens"]
     assert next(e for e in events if e["event"] == "execution")["policy"]["update_capture"]
     if receipt["status"] == "complete":
         result_record = read(path / "result.json")
         val = result_record["validation"]
         assert val["split"] == "full" and val["validation_complete"] and val["loss"] == receipt["loss"]
         assert val["tokens"] == {8192: 205067297, 32000: 197411295}[row["vocab"]]
-        assert result_record["step"] == {8192: 1606, 32000: 3001}[row["vocab"]]
+        assert result_record["step"] == steps
         assert 512 * result_record["cursor"] == run["sampling"]["unique_training_tokens"]
     else:
         assert any(e.get("event") == "failure" and e.get("kind") == "nonfinite_update" for e in events)

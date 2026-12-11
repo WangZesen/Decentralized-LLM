@@ -1,0 +1,58 @@
+{
+  "claim_id": "20M_4BIT_MOMENTUM_AWC",
+  "mathematics": {
+    "assertion_tested": "Reconstruct three 20M voting-recipe winners and their confirmation effects on C4 against independently tuned and recipe-matched ordinary AWC.",
+    "coefficient_domain": "Finite FP64 cross-entropy and L2 summary statistics",
+    "conventions": "Positive gain is ordinary AWC loss minus vote loss. Paired two-sided Student intervals and three-scope Holm correction separately for each reference.",
+    "inputs": [
+      "32K tokenizer, eight packed workers, 20 TPP, complete/global, ring/global, ring/neighbor, seeds 42\u201344 and 53\u201368"
+    ],
+    "bounds": {
+      "groups": 3,
+      "confirmation_vote_assignments": 48,
+      "comparisons": 6
+    },
+    "non_claims": [
+      "Only the tested scale, finite optimizer search, data, seeds and communication scopes are covered."
+    ]
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/checks/check_pairs.py",
+    "scripts/ca_message4_20m.py",
+    "scripts/ca_message4_tuning.py",
+    "scripts/report_ca_message4_20m.py",
+    "scripts/report_ca_adamw.py",
+    "scripts/report_ca_momentum_tuning.py",
+    "runs/ca-momentum/tuning-20m-32000-message4/design.json",
+    "runs/ca-momentum/tuning-20m-32000-message4/inputs.json",
+    "runs/ca-momentum/tuning-20m-32000-message4/manifests/screen.json",
+    "runs/ca-momentum/tuning-20m-32000-message4/manifests/refine.json",
+    "runs/ca-momentum/tuning-20m-32000-message4/manifests/finalists.json",
+    "runs/ca-momentum/tuning-20m-32000-message4/manifests/confirmation.json",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/trials.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/selections.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/comparisons.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/slurm-jobs.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-20m-32000-message4/data/inputs.json"
+  ],
+  "software": [
+    {
+      "name": "Python",
+      "version": "3.14.5"
+    },
+    {
+      "name": "NumPy",
+      "version": "2.5.3"
+    },
+    {
+      "name": "SciPy",
+      "version": "1.18.1"
+    }
+  ],
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  }
+}
