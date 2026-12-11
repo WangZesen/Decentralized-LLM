@@ -1,0 +1,216 @@
+{
+  "schema_version": 2,
+  "claim_id": "CA_MESSAGE4_32000",
+  "repository": {
+    "commit": "cacd3cb45ea538fa1ed899f53d826228eb5b388e",
+    "dirty": false
+  },
+  "command": [
+    ".venv-x86_64/bin/python",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/checks/raw_tuning.py"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "runner-python",
+        "version": "3.9.25"
+      },
+      {
+        "name": "Python",
+        "version": "3.14.5"
+      },
+      {
+        "name": "NumPy",
+        "version": "2.5.3"
+      },
+      {
+        "name": "SciPy",
+        "version": "1.18.1"
+      }
+    ],
+    "hardware": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+  },
+  "mathematics": {
+    "assertion_tested": "Reconstruct all three four-bit-message searches from raw full-budget endpoints and verify their held-out effects against frozen comparators.",
+    "coefficient_domain": "Finite full-validation cross-entropies in nats/token, FP64 statistical inference.",
+    "conventions": "Positive gain equals comparator loss minus selected loss on the same training seed. Two-sided individual Student intervals and one two-sided Holm family.",
+    "inputs": [
+      "32K vocabulary, 10M preset, C4 at 20 TPP, eight workers, complete-global, ring-global and ring-neighbor four-bit messages."
+    ],
+    "bounds": {
+      "arms": 3,
+      "confirmation_assignments": 48,
+      "family_size": 9
+    },
+    "non_claims": [
+      "Only the tested recipes, 16 confirmation seeds, packed backend, topology and token budget are covered."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-12-11T08:17:46.912347+00:00",
+    "runtime_seconds": 0.88095,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 300.0,
+    "max_output_bytes": 1048576,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": null,
+      "max_threads": 1
+    },
+    "missing_results": [],
+    "invalid_results": []
+  },
+  "execution_artifacts": [
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/checks/raw_tuning.py",
+    "scripts/ca_message4_tuning.py",
+    "scripts/report_ca_message4_tuning.py",
+    "scripts/ca_momentum_tuning.py",
+    "scripts/report_ca_momentum_tuning.py",
+    "runs/ca-momentum/tuning-32000-message4/design.json",
+    "runs/ca-momentum/tuning-32000-message4/manifests/screen.json",
+    "runs/ca-momentum/tuning-32000-message4/manifests/refine.json",
+    "runs/ca-momentum/tuning-32000-message4/manifests/finalists.json",
+    "runs/ca-momentum/tuning-32000-message4/manifests/confirmation.json",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/selections.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/comparisons.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/trials.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/slurm-jobs.csv",
+    "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/inputs.json",
+    "runs/ca-adamw/oracles/momentum-vote/data/paired-seeds.csv",
+    "runs/ca-adamw/oracles/data/paired-seeds.csv"
+  ],
+  "input_artifacts": [
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/checks/raw_tuning.py",
+      "sha256": "c40fe78e498d84ab986456cd66abae65964831f96b1f2c6a359922c47ae676a3",
+      "sha256_after": "c40fe78e498d84ab986456cd66abae65964831f96b1f2c6a359922c47ae676a3"
+    },
+    {
+      "path": "scripts/ca_message4_tuning.py",
+      "sha256": "fa7846618268835eb2da3943ff3875561ffc8126cece051b5a896e1209b049b2",
+      "sha256_after": "fa7846618268835eb2da3943ff3875561ffc8126cece051b5a896e1209b049b2"
+    },
+    {
+      "path": "scripts/report_ca_message4_tuning.py",
+      "sha256": "84ccece57f18d83aad796ba77867f4d5462860e0a695c9b972834aee662c3372",
+      "sha256_after": "84ccece57f18d83aad796ba77867f4d5462860e0a695c9b972834aee662c3372"
+    },
+    {
+      "path": "scripts/ca_momentum_tuning.py",
+      "sha256": "901365e36afe6b16981f74c4da6b0189573657c5d7fa247bdb02ad03acde1f0b",
+      "sha256_after": "901365e36afe6b16981f74c4da6b0189573657c5d7fa247bdb02ad03acde1f0b"
+    },
+    {
+      "path": "scripts/report_ca_momentum_tuning.py",
+      "sha256": "b26b9171b825ff901a90561d190c487d5d839f82f31bba9be292291cefd42267",
+      "sha256_after": "b26b9171b825ff901a90561d190c487d5d839f82f31bba9be292291cefd42267"
+    },
+    {
+      "path": "runs/ca-momentum/tuning-32000-message4/design.json",
+      "sha256": "cf02cc202a213aabfce36f7ca0f8a8ff7325a2c02dd620807517068c18811dd1",
+      "sha256_after": "cf02cc202a213aabfce36f7ca0f8a8ff7325a2c02dd620807517068c18811dd1"
+    },
+    {
+      "path": "runs/ca-momentum/tuning-32000-message4/manifests/screen.json",
+      "sha256": "3ec77cac8da06fcec2b52679710010cdc9fcb3bd23e2ee546a555566f346889c",
+      "sha256_after": "3ec77cac8da06fcec2b52679710010cdc9fcb3bd23e2ee546a555566f346889c"
+    },
+    {
+      "path": "runs/ca-momentum/tuning-32000-message4/manifests/refine.json",
+      "sha256": "989b548d135e6d17c5c8fb4ceaebaad8082de3ff775fd2e0a848ac042f3913b6",
+      "sha256_after": "989b548d135e6d17c5c8fb4ceaebaad8082de3ff775fd2e0a848ac042f3913b6"
+    },
+    {
+      "path": "runs/ca-momentum/tuning-32000-message4/manifests/finalists.json",
+      "sha256": "f537353e331f60350670d3d752445eddd39a0fce80206b5050415ea0ea59896f",
+      "sha256_after": "f537353e331f60350670d3d752445eddd39a0fce80206b5050415ea0ea59896f"
+    },
+    {
+      "path": "runs/ca-momentum/tuning-32000-message4/manifests/confirmation.json",
+      "sha256": "f70fec738418182b2f46faf3b7e9f81d863e418fd3ef0f6318f019432e2e81de",
+      "sha256_after": "f70fec738418182b2f46faf3b7e9f81d863e418fd3ef0f6318f019432e2e81de"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/paired-seeds.csv",
+      "sha256": "45d7b399892d8e0174c1b4575392e6a37874cf73909db8ddadd955396a7dcc2f",
+      "sha256_after": "45d7b399892d8e0174c1b4575392e6a37874cf73909db8ddadd955396a7dcc2f"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/selections.csv",
+      "sha256": "294865f0938f5566a656c2d1a8e1b10327e7157b932b5d4435a9c1537bef164e",
+      "sha256_after": "294865f0938f5566a656c2d1a8e1b10327e7157b932b5d4435a9c1537bef164e"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/comparisons.csv",
+      "sha256": "cd475d63104280be1af58176bcb5aa44f27ae3f1ea6e121ac2849165859f2abb",
+      "sha256_after": "cd475d63104280be1af58176bcb5aa44f27ae3f1ea6e121ac2849165859f2abb"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/trials.csv",
+      "sha256": "ca6c495f8948873e3af1b468936ea2b4e0510889bef424ae3561965d7e013fcc",
+      "sha256_after": "ca6c495f8948873e3af1b468936ea2b4e0510889bef424ae3561965d7e013fcc"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/slurm-jobs.csv",
+      "sha256": "b165c59fd4792f5b30ee1a24b1b1fec6ed8abb0d0d42ee01243566577cb68d3b",
+      "sha256_after": "b165c59fd4792f5b30ee1a24b1b1fec6ed8abb0d0d42ee01243566577cb68d3b"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/data/inputs.json",
+      "sha256": "8fffe99d938290635ed6b73ec79d61d77346f3f18621ad80b40d218089c2fcc8",
+      "sha256_after": "8fffe99d938290635ed6b73ec79d61d77346f3f18621ad80b40d218089c2fcc8"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/data/paired-seeds.csv",
+      "sha256": "e6d69f406e7dfde44a5077d4ff85530ccca61c6a93e99ffece6caa72891fb80a",
+      "sha256_after": "e6d69f406e7dfde44a5077d4ff85530ccca61c6a93e99ffece6caa72891fb80a"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/data/paired-seeds.csv",
+      "sha256": "f1e04751381e6a50160caa2ddf282955bb46961fa9a3f81f66cb4fec5d57e959",
+      "sha256_after": "f1e04751381e6a50160caa2ddf282955bb46961fa9a3f81f66cb4fec5d57e959"
+    }
+  ],
+  "output_directory": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/checks/endpoint-audit",
+  "declared_results": [],
+  "outputs": [
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/checks/endpoint-audit/stdout.txt",
+      "sha256": "80e80bb3ad2262a9f923e2f6619e4be7c1082a46b5952d56c40ec8237454cf6a",
+      "kind": "log"
+    },
+    {
+      "path": "runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4/checks/endpoint-audit/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "log"
+    }
+  ],
+  "checks": [
+    {
+      "check": "input hashes unchanged",
+      "passed": true
+    },
+    {
+      "check": "process exited successfully within enforced limits",
+      "passed": true
+    },
+    {
+      "check": "declared result files are present and regular",
+      "passed": true
+    }
+  ],
+  "result": "Run completed; mathematical assertion requires interpretation and review.",
+  "residual_risks": [
+    "Command success does not establish the mathematical interpretation.",
+    "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+    "The thread cap uses conventional environment variables; a child program may ignore them."
+  ]
+}
