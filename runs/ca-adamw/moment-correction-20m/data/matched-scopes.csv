@@ -1,0 +1,2 @@
+moment_scope,moment_bits,moment_first_weight,moment_second_weight,moment_feedback,lr,weight_decay,beta1,beta2,baseline,method,assigned,pairs,mean_gain,lo,hi,p,wins,ties
+global,4,0.5,0.0,True,0.015625,0.05,0.974003746425297,0.999794238914572,pair,global,8,8,0.0041158630526730855,0.0026709466468695766,0.005560779458476594,0.0002685093538994547,8,0

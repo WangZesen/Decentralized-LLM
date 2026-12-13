@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
@@ -87,6 +88,32 @@ def report(root: Path, out: Path):
     data = out / "data"
     data.mkdir(exist_ok=True, parents=True)
     records = audit(root, data)
+    tuning = defaultdict(list)
+    for r in records:
+        if r["stage"] in ("screen", "refine"):
+            key = tuple(r[k] for k in ("stage", "topology", *PARAMS, *KEYS))
+            tuning[key].append(r)
+    ranking = []
+    for group in tuning.values():
+        vals = [r["loss"] for r in group if r["status"] == "complete"]
+        ranking.append(
+            dict(
+                **{k: group[0][k] for k in ("stage", "topology", *PARAMS, *KEYS)},
+                assigned=len(group),
+                finite=len(vals),
+                mean_loss=mean(vals) if vals else None,
+                seeds=",".join(str(r["seed"]) for r in sorted(group, key=lambda r: r["seed"])),
+            )
+        )
+    ranking.sort(
+        key=lambda r: (
+            STAGES.index(r["stage"]),
+            METHOD_ORDER.index(r["topology"]),
+            r["moment_scope"] or "",
+            float("inf") if r["mean_loss"] is None else r["mean_loss"],
+        )
+    )
+    csv_file(data / "tuning.csv", ranking)
     by_id = {r["trial"]: r for r in records}
     previous = out.parent / "oracles/momentum-vote/precision-oracles-20m"
     history = {(r["topology"], r["arm"], int(r["seed"])): r for r in source_rows(previous, "trials.csv")}
@@ -187,6 +214,27 @@ def report(root: Path, out: Path):
         csv_file(data / (name + ".csv"), rows)
     if components:
         csv_file(data / "component-checks.csv", components)
+    # Some component checks also isolate the choice of message peers.
+    matched_scopes = []
+    for r in read(root / "manifests/confirmation.json"):
+        wide = r["values"]
+        if (
+            r["topology"] != "ring"
+            or r["seed"] != 53
+            or wide.get("moment_bits") != 4
+            or wide["moment_scope"] != "global"
+        ):
+            continue
+        neighbor = dict(wide, moment_scope="pair")
+        ids = [[candidate(32000, "ring", settings, s)["id"] for s in ABLATION_SEEDS] for settings in (neighbor, wide)]
+        if all(uid in by_id for arm in ids for uid in arm):
+            paired = [np.array([by_id[uid]["loss"] for uid in arm], dtype=float) for arm in ids]
+            matched_scopes.append(
+                dict(**{k: wide[k] for k in (*PARAMS, *KEYS)}, baseline="pair", method="global", **stats(*paired))
+            )
+    if matched_scopes:
+        csv_file(data / "matched-scopes.csv", matched_scopes)
+
     fig, ax = plt.subplots(figsize=(7, 2.7), layout="constrained")
     ordered = sorted((r for r in effects if r["family"] == "primary"), key=lambda r: METHOD_ORDER.index(r["topology"]))
     for y, r in enumerate(ordered):

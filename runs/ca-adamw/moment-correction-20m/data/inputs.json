@@ -1,0 +1,133 @@
+{
+  "training": {
+    "source_commit": "37024452ef7b0eead0dd0e64e5a0fec8df45939e",
+    "account": "naiss2026-3-205-gpu",
+    "preset": "20m",
+    "baselines": [
+      {
+        "vocab": 32000,
+        "topology": "cmp",
+        "study": "20m-awc-8w-cmp-512c-128bs-20tpp-lr-wd-betas-warmup4",
+        "cache": "e4c79d321adf7c4140a33d7f2413c0c7f88979cc7364a8ec3f82ad43e37d7c93",
+        "winner": {
+          "id": "2caeb5b48eb4d7871d81a2cae13268d025ed0e78bdfb1b97ccabaf0e0a45c45b",
+          "values": {
+            "optimizer.lr": 0.03125,
+            "optimizer.weight_decay": 0.025,
+            "optimizer.beta1": 0.948683298050514,
+            "optimizer.beta2": 0.996712898272925
+          },
+          "labels": {
+            "optimizer.lr": {
+              "value": 0.03125,
+              "expression": "2^-5",
+              "base": 2.0,
+              "exponent": -5.0
+            },
+            "optimizer.beta1": {
+              "value": 0.948683298050514,
+              "expression": "0.9^0.5",
+              "base": 0.9,
+              "exponent": 0.5
+            },
+            "optimizer.beta2": {
+              "value": 0.996712898272925,
+              "expression": "0.9^0.03125",
+              "base": 0.9,
+              "exponent": 0.03125
+            }
+          },
+          "mean_loss": 3.564915841130957,
+          "std_loss": 0.0010462457488980108,
+          "seeds": [
+            {
+              "seed": 42,
+              "loss": 3.564153778371144,
+              "trial_id": "1141e5223cb5136681b52e2e55cdb32bb6285cdeda26d2424ebe633508a627d6"
+            },
+            {
+              "seed": 43,
+              "loss": 3.5661087071181985,
+              "trial_id": "87cfe9465d2b3971f73d277ddb0c91e12c686364e0b3fdbfaf80f10fd8ed2300"
+            },
+            {
+              "seed": 44,
+              "loss": 3.564485037903528,
+              "trial_id": "17ba79dd64729f72ff281ba7c662e8be2315b0cbbeeaa0b19a7f73154a2a8c5f"
+            }
+          ]
+        },
+        "sha256": {
+          "winner.yaml": "c2bd183740097102b7152aee3c05f4fbd988ecc1752d13153a2de559e33afa21",
+          "report.json": "f3b2befc002bcbccd7f08ca4df5a7498d787ecf21d2149933226bdbf3fe5912c"
+        }
+      },
+      {
+        "vocab": 32000,
+        "topology": "ring",
+        "study": "20m-awc-8w-ring-512c-128bs-20tpp-lr-wd-betas-warmup4",
+        "cache": "e4c79d321adf7c4140a33d7f2413c0c7f88979cc7364a8ec3f82ad43e37d7c93",
+        "winner": {
+          "id": "9ec1bb47d505767db2f1bf2ab04cd97bccd73466f5c4c24203e6f7e01ec9d0f9",
+          "values": {
+            "optimizer.lr": 0.015625,
+            "optimizer.weight_decay": 0.05,
+            "optimizer.beta1": 0.974003746425297,
+            "optimizer.beta2": 0.999794238914572
+          },
+          "labels": {
+            "optimizer.lr": {
+              "value": 0.015625,
+              "expression": "2^-6",
+              "base": 2.0,
+              "exponent": -6.0
+            },
+            "optimizer.beta1": {
+              "value": 0.974003746425297,
+              "expression": "0.9^0.25",
+              "base": 0.9,
+              "exponent": 0.25
+            },
+            "optimizer.beta2": {
+              "value": 0.999794238914572,
+              "expression": "0.9^0.001953125",
+              "base": 0.9,
+              "exponent": 0.001953125
+            }
+          },
+          "mean_loss": 3.5734143847101554,
+          "std_loss": 0.0004936748925799384,
+          "seeds": [
+            {
+              "seed": 42,
+              "loss": 3.5729286840725516,
+              "trial_id": "c4a0102784a4e429e76321f4e5d2ec7af44b93d43ee2fc56264a51ce41f758d1"
+            },
+            {
+              "seed": 43,
+              "loss": 3.573398805023855,
+              "trial_id": "303e58d8eee95c93984b8d30c42a4435e2283aebf14094d025bd8e0ea0963161"
+            },
+            {
+              "seed": 44,
+              "loss": 3.5739156650340598,
+              "trial_id": "774980b2526d34baa2080a58ffe9556a98549cc1f55439e994070009722976ff"
+            }
+          ]
+        },
+        "sha256": {
+          "winner.yaml": "da34e891c693bec7d784427c256fe1ffab1cfffc1a5333a3fcfb9c33a54b276c",
+          "report.json": "8dc89fd4a9c98ea971082a1dcecaaade3af7a56cdbbe39e14d5b56e1bc0c0618"
+        }
+      }
+    ],
+    "research_note_sha256": "7bff4dca796e25868e7328e53bf3786819c5e52817645859ce3733086e11e835"
+  },
+  "source_sha256": "7153a11962b8154a72653346a1b06b891726380966ca2ccdc8a2f9f66f661976",
+  "manifests": {
+    "screen": "c7127c20ced5d45d3671619360bab564755816da435c508105044a0d41b76717",
+    "refine": "8ef95e8f606942d64059ddfd1a050a1dea60024a15c54bf416031ea0a52c97b7",
+    "confirmation": "cf7aa4e831910c0d4ade8c085bc988f8616e5d6f6270f1f8b2d9d4a81e293d4e",
+    "ablation": "cc263d331f9d7561f0c323c40e81b15c7acf7a8dc9ce4fdab2c4d7d4f64bc02f"
+  }
+}
