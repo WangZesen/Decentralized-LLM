@@ -29,13 +29,83 @@ def test_message_transfer(bits: Literal[4, 8, 32]):
         torch.testing.assert_close(d, v.lerp(v.mean(0), 0.75))
 
 
+@pytest.mark.parametrize("first", ["off", "current", "before", "after"])
+@pytest.mark.parametrize("second", ["off", "current", "before", "after"])
+def test_pair_update_and_state(tiny_config: Config, first: str, second: str):
+    """Check all treatment cells against hand-computed moment and parameter trajectories."""
+    raw = tiny_config.model_dump()
+    raw["runtime"]["training_backend"] = "packed"
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology="one_peer_ring", gpus_per_node=4)
+    raw["training"].update(batch_tokens=32, num_accumulation=1)
+    raw["optimizer"].update(
+        weight_decay=0.0,
+        moment_first_weight=0.5 if first != "off" else 0.0,
+        moment_second_weight=1.0 if second != "off" else 0.0,
+        moment_scope="pair",
+        moment_feedback=first in ("before", "after"),
+        moment_second_feedback=second in ("before", "after"),
+        moment_first_after_update=first == "after",
+        moment_second_after_update=second == "after",
+    )
+    cfg = Config.model_validate(raw)
+    opt = cfg.optimizer
+    model = PackedLlama(cfg.model, 4, canonical=initialize_model(cfg))
+    backend = PackedAdamW(model, cfg)
+    x = model.parameter_storage[:, 0].clone()
+    m, v = torch.zeros_like(x), torch.zeros_like(x)
+    for step, peer in enumerate(([1, 0, 3, 2], [3, 2, 1, 0])):
+        # A constant block per worker is exactly representable in either codec.
+        g = torch.tensor([1.0, -2.0, 3.0, 4.0]).roll(step)
+        for p in model.parameters():
+            p.grad = g.view(4, *([1] * (p.ndim - 1))).expand_as(p).contiguous()
+        model.mix_("one_peer_ring", step)
+        backend.step_corrected(opt, step)
+        m = opt.beta1 * m + (1 - opt.beta1) * g
+        v = opt.beta2 * v + (1 - opt.beta2) * g.square()
+        mc = 0.75 * m + 0.25 * m[peer]
+        vc = 0.5 * (v + v[peer])
+        num = mc if first in ("current", "before") else m
+        var = vc if second in ("current", "before") else v
+        direction = (num / (1 - opt.beta1 ** (step + 1))) / ((var / (1 - opt.beta2 ** (step + 1))).sqrt() + opt.eps)
+        x = (x + x[peer]) / 2 - opt.lr * direction
+        if first in ("before", "after"):
+            m = mc
+        if second in ("before", "after"):
+            v = vc
+        torch.testing.assert_close(model.parameter_storage[:, 0], x)
+        torch.testing.assert_close(backend.first_moment_storage[:, 0], m)
+        torch.testing.assert_close(backend.second_moment_storage[:, 0], v)
+
+
 @pytest.mark.cuda
 @pytest.mark.parametrize(
-    "bits,first,second,feedback",
-    [(4, 0.25, 0.0, True), (4, 0.0, 0.25, False), (8, 0.25, 0.75, False), (32, 0.25, 0.75, True)],
+    "bits,first,second,feedback,after_m,after_v,store_v",
+    [
+        (4, 0.25, 0.0, True, False, False, False),
+        (4, 0.0, 0.25, False, False, False, False),
+        (8, 0.25, 0.75, False, False, False, False),
+        (32, 0.25, 0.75, True, False, False, False),
+        (4, 0.5, 0.0, True, True, False, False),
+        (4, 0.0, 1.0, False, False, True, True),
+        (4, 0.5, 1.0, True, False, False, True),
+        (4, 0.5, 1.0, True, True, False, False),
+        (4, 0.5, 1.0, True, False, True, True),
+        (4, 0.5, 1.0, True, True, True, True),
+        (32, 0.5, 1.0, True, True, True, True),
+    ],
 )
 @pytest.mark.parametrize("scope", ["global", "pair"])
-def test_corrected_gpu(tiny_config: Config, scope: str, bits: int, first: float, second: float, feedback: bool):
+def test_corrected_gpu(
+    tiny_config: Config,
+    scope: str,
+    bits: int,
+    first: float,
+    second: float,
+    feedback: bool,
+    after_m: bool,
+    after_v: bool,
+    store_v: bool,
+):
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")
     from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
@@ -48,6 +118,9 @@ def test_corrected_gpu(tiny_config: Config, scope: str, bits: int, first: float,
         moment_first_weight=first,
         moment_second_weight=second,
         moment_feedback=feedback,
+        moment_second_feedback=store_v,
+        moment_first_after_update=after_m,
+        moment_second_after_update=after_v,
         moment_bits=bits,
         moment_scope=scope,
     )

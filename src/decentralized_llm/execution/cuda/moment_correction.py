@@ -42,6 +42,9 @@ def _update(
     FIRST: tl.constexpr,
     SECOND: tl.constexpr,
     FEEDBACK: tl.constexpr,
+    SECOND_FEEDBACK: tl.constexpr,
+    FIRST_AFTER: tl.constexpr,
+    SECOND_AFTER: tl.constexpr,
     BITS: tl.constexpr,
     PAIR: tl.constexpr,
 ):
@@ -65,24 +68,26 @@ def _update(
         partner = tl.where(((w + step) & 1) == 0, (w + 1) % N, (w + N - 1) % N)
         partner = tl.where(w < N, partner, 0)
         count: tl.constexpr = 2 if PAIR else N  # pyright: ignore[reportAssignmentType]
-        numerator, variance = m, v
+        corrected_m, corrected_v = m, v
         if FIRST > 0:
             q = _decoded(m, BITS, True)
-            numerator = m + FIRST * (_pool(q, partner, PAIR) / count - q)
+            corrected_m = m + FIRST * (_pool(q, partner, PAIR) / count - q)
         if SECOND > 0:
             qv = v
             if BITS != 32:
                 qr = _decoded(tl.sqrt(v), BITS, False)
                 qv = qr * qr
             target = (v + tl.maximum(0.0, _pool(qv, partner, PAIR) - qv)) / count
-            variance = v + SECOND * (target - v)
+            corrected_v = v + SECOND * (target - v)
+        numerator = m if FIRST_AFTER else corrected_m
+        variance = v if SECOND_AFTER else corrected_v
         denom = tl.sqrt(variance) / tl.load(COEF + 2) + EPS
         p = tl.load(P + addr, mask, 0.0)
         decay = tl.load(DESC + block * 6 + 5)
         p = p * tl.where(decay != 0, tl.load(COEF), 1.0) - tl.load(COEF + 1) * numerator / denom
         tl.store(P + addr, p, mask)
-        tl.store(M + addr, numerator if FEEDBACK else m, mask)
-        tl.store(V + addr, v, mask)
+        tl.store(M + addr, corrected_m if FEEDBACK else m, mask)
+        tl.store(V + addr, corrected_v if SECOND_FEEDBACK else v, mask)
 
 
 def correct_step(opt, cfg):
@@ -106,6 +111,9 @@ def correct_step(opt, cfg):
         cfg.moment_first_weight,
         cfg.moment_second_weight,
         cfg.moment_feedback,
+        cfg.moment_second_feedback,
+        cfg.moment_first_after_update,
+        cfg.moment_second_after_update,
         cfg.moment_bits,
         cfg.moment_scope == "pair",
         enable_fp_fusion=False,

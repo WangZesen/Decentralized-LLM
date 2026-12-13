@@ -101,6 +101,9 @@ class OptimizerConfig(StrictModel):
     moment_first_weight: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
     moment_second_weight: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
     moment_feedback: bool = False
+    moment_second_feedback: bool = False
+    moment_first_after_update: bool = False
+    moment_second_after_update: bool = False
     moment_bits: Literal[4, 8, 32] = 4
     moment_scope: Literal["global", "pair"] = "global"
 
@@ -147,6 +150,9 @@ class OptimizerConfig(StrictModel):
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
         if not self.correct_moments:
             exclude.update(name for name in type(self).model_fields if name.startswith("moment_"))
+        for field in ("moment_second_feedback", "moment_first_after_update", "moment_second_after_update"):
+            if not getattr(self, field):
+                exclude.add(field)
         if self.name != "ca_adamw":
             exclude.update(name for name in type(self).model_fields if name.startswith("ca_"))
         else:
@@ -407,6 +413,12 @@ class Config(StrictModel):
         opt = self.optimizer
         if opt.moment_feedback and not opt.moment_first_weight:
             raise ValueError("moment feedback requires a positive first-moment weight")
+        if opt.moment_second_feedback and not opt.moment_second_weight:
+            raise ValueError("second-moment feedback requires a positive second-moment weight")
+        if opt.moment_first_after_update and not opt.moment_feedback:
+            raise ValueError("post-update first-moment correction requires moment_feedback")
+        if opt.moment_second_after_update and not opt.moment_second_feedback:
+            raise ValueError("post-update second-moment correction requires moment_second_feedback")
         if opt.correct_moments and (
             opt.name != "adamw"
             or self.runtime.training_backend != "packed"

@@ -111,13 +111,17 @@ class PackedAdamW:
             v = self.model.parameter_view(self.second_moment_storage, entry)
             m.lerp_(grad, 1 - cfg.beta1)
             v.mul_(cfg.beta2).addcmul_(grad, grad, value=1 - cfg.beta2)
-            numerator, variance = corrected_moments(m, v, cfg, step)
-            if cfg.moment_feedback:
-                m.copy_(numerator)
+            corrected_m, corrected_v = corrected_moments(m, v, cfg, step)
+            numerator = m if cfg.moment_first_after_update else corrected_m
+            variance = v if cfg.moment_second_after_update else corrected_v
             if len(entry.shape) >= 2:
                 parameter.mul_(1 - lr * cfg.weight_decay)
             denominator = variance.sqrt().div_((1 - cfg.beta2 ** (step + 1)) ** 0.5).add_(cfg.eps)
             parameter.addcdiv_(numerator, denominator, value=-lr / (1 - cfg.beta1 ** (step + 1)))
+            if cfg.moment_feedback:
+                m.copy_(corrected_m)
+            if cfg.moment_second_feedback:
+                v.copy_(corrected_v)
         for optimizer, parameters in zip(self.optimizers, self.local_parameters, strict=True):
             for parameter in parameters:
                 optimizer.state[parameter]["step"].add_(1)
