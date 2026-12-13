@@ -5,6 +5,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median
+from tempfile import TemporaryDirectory
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -13,6 +14,7 @@ from ca_adamw_study import read, write
 from ca_message4_20m import ACCOUNT
 from ca_message4_tuning import source_rows
 from ca_oracle_study import file_hash
+from ca_ring_feedback_20m import rows_for as feedback_rows
 from ca_ring_timing_20m import BASELINE, CONTROL_SEEDS, PREVIOUS, SEEDS, design, rows_for
 from report_ca_adamw import csv_file, save_figure, verify_endpoint
 from report_ca_momentum_tuning import accounting, stats
@@ -36,15 +38,24 @@ def audit(root: Path, data: Path):
     inputs = read(root / "inputs.json")
     (expected,) = inputs["baselines"]
     assert inputs["account"] == ACCOUNT and inputs["preset"] == "20m"
+    extra = root.parent / "ring-feedback-20m"
+    extra_manifest = extra / "manifests/feedback.json"
+    assert read(extra_manifest) == feedback_rows(extra, "feedback")
+    replication = extra / "manifests/replication.json"
+    assert read(replication) == feedback_rows(extra, "replication")
     sources = {}
-    for folder in (root, root.parent / PREVIOUS, root.parent / BASELINE):
+    for folder in (root, root.parent / PREVIOUS, root.parent / BASELINE, extra):
         info = read(folder / "inputs.json")
         assert expected in info["baselines"] and info["account"] == ACCOUNT
         commit = info["source_commit"]
         digest = source_digest(folder / "source" / commit / "src/decentralized_llm")
         sources[folder.name] = dict(commit=commit, source_sha256=digest)
     records = []
-    for m, v, bits, row, origin in design(root):
+    assigned = list(design(root))
+    for row in read(extra_manifest) + read(replication):
+        m = "after" if row["values"]["moment_first_weight"] else "off"
+        assigned.append((m, "after", 4, row, extra.name))
+    for m, v, bits, row, origin in assigned:
         camp = root.parent / origin if origin else root
         trial = camp / "trials" / row["id"]
         assert read(trial / "trial.json") == row
@@ -56,7 +67,9 @@ def audit(root: Path, data: Path):
         path = trial / receipt["attempt"]
         opt = yaml.safe_load((path / "config.yaml").read_text())["optimizer"]
         assert opt.get("moment_first_weight", 0) == (0.5 if m != "off" else 0)
-        assert opt.get("moment_second_weight", 0) == (1 if v != "off" else 0)
+        weight = 0.25 if camp == extra else float(v != "off")
+        assert opt.get("moment_second_weight", 0) == weight
+        assert opt.get("moment_conserve_second", False) == row["values"].get("moment_conserve_second", False)
         assert opt.get("moment_feedback", False) == (m in ("before", "after"))
         assert opt.get("moment_second_feedback", False) == (v in ("before", "after"))
         assert opt.get("moment_first_after_update", False) == (m == "after")
@@ -73,7 +86,7 @@ def audit(root: Path, data: Path):
             points = [json.loads(line) for line in (path / "metrics.jsonl").read_text().splitlines()]
             assert [x["epoch"] for x in points] == list(range(1, 41))
             consensus = mean(x["consensus_error"] for x in points)
-        if origin:
+        if origin and camp != extra:
             old = archive[row["id"]]
             assert old["status"] == "complete" and float(old["loss"]) == receipt["loss"]
             assert all(old[k] == x for k, x in checks.items() if k in old)
@@ -88,22 +101,30 @@ def audit(root: Path, data: Path):
                 status=receipt["status"],
                 loss=receipt.get("loss"),
                 consensus=consensus,
-                origin=origin or "new",
+                origin=origin if origin and camp != extra else "new",
+                campaign=camp.name,
+                second_weight=weight,
+                conserve=opt.get("moment_conserve_second", False),
                 attempt=receipt["attempt"],
                 job=f"{receipt['job']}_{receipt['task']}",
                 source=receipt["source"],
                 **checks,
             )
         )
-    assert len(records) == len({r["trial"] for r in records}) == 272
+    assert len(records) == len({r["trial"] for r in records}) == 320
     csv_file(data / "trials.csv", records)
-    accounting(root, records, data, account=ACCOUNT)
+    accounting(root, [r for r in records if r["campaign"] == root.name], data, account=ACCOUNT)
+    with TemporaryDirectory(dir=data) as tmp:
+        accounting(extra, [r for r in records if r["campaign"] == extra.name], Path(tmp), account=ACCOUNT)
+        (Path(tmp) / "slurm-jobs.csv").replace(data / "feedback-jobs.csv")
     write(
         data / "inputs.json",
         dict(
             training=inputs,
             sources=sources,
             manifest_sha256=file_hash(manifest),
+            feedback_sha256=file_hash(extra_manifest),
+            replication_sha256=file_hash(replication),
             prior_hashes=read(previous / "data/sha256.json"),
         ),
     )
@@ -130,10 +151,22 @@ def comparisons():
     yield "replacement", original, delayed
 
 
+def holm(rows: list[dict]):
+    ordered = sorted(rows, key=lambda r: r["p"])
+    adjusted = 0.0
+    for i, r in enumerate(ordered):
+        adjusted = max(adjusted, min(1.0, (len(ordered) - i) * r["p"]))
+        r["p_holm"] = adjusted
+
+
 def summarize(records: list[dict], data: Path):
     cells = defaultdict(list)
+    probes = defaultdict(list)
     for r in records:
-        cells[r["m"], r["v"], r["bits"]].append(r)
+        if r["second_weight"] == 0.25:
+            probes[r["m"], r["conserve"]].append(r)
+        else:
+            cells[r["m"], r["v"], r["bits"]].append(r)
     arrays = {}
     means = []
     for (m, v, bits), rows in cells.items():
@@ -176,11 +209,7 @@ def summarize(records: list[dict], data: Path):
                 )
             )
     for fam in {r["family"] for r in effects}:
-        ordered = sorted((r for r in effects if r["family"] == fam), key=lambda r: r["p"])
-        adjusted = 0.0
-        for i, r in enumerate(ordered):
-            adjusted = max(adjusted, min(1.0, (len(ordered) - i) * r["p"]))
-            r["p_holm"] = adjusted
+        holm([r for r in effects if r["family"] == fam])
     csv_file(data / "comparisons.csv", effects)
     csv_file(data / "split-seeds.csv", split)
     controls = []
@@ -188,6 +217,57 @@ def summarize(records: list[dict], data: Path):
         a, b = arrays[m, "after", 4][: len(CONTROL_SEEDS)], arrays[m, "after", 32]
         controls.append(dict(m=m, v="after", four_bit=float(a.mean()), fp32=float(b.mean()), **stats(a, b)))
     csv_file(data / "precision.csv", controls)
+    extra = []
+    reference = {
+        "AWC": arrays["off", "off", 4],
+        "previous": arrays["before", "current", 4],
+        "m": arrays["after", "off", 4],
+    }
+    for m in ("off", "after"):
+        vals = {
+            "full": arrays[m, "after", 4][: len(CONTROL_SEEDS)],
+            "AWC": arrays["off", "off", 4][: len(CONTROL_SEEDS)],
+        }
+        for conserve, rule in ((False, "weak"), (True, "conserving")):
+            group = sorted(probes[m, conserve], key=lambda r: r["seed"])
+            assert [r["seed"] for r in group] == list(SEEDS if conserve else CONTROL_SEEDS)
+            losses = np.array([r["loss"] for r in group], dtype=float)
+            vals[rule] = losses[: len(CONTROL_SEEDS)]
+            if conserve:
+                reference["v" if m == "off" else "joint"] = losses
+        for old, new in (("full", "weak"), ("weak", "conserving"), ("AWC", "conserving")):
+            a, b = vals[old], vals[new]
+            extra.append(
+                dict(
+                    m=m,
+                    v="after",
+                    baseline=old,
+                    treatment=new,
+                    base_loss=float(a.mean()),
+                    treatment_loss=float(b.mean()),
+                    **stats(a, b),
+                )
+            )
+    csv_file(data / "feedback.csv", extra)
+    replications = []
+    for start in (8, 0):
+        batch = []
+        for old, new in (("AWC", "v"), ("AWC", "joint"), ("m", "joint"), ("v", "joint"), ("previous", "joint")):
+            a, b = reference[old][start:], reference[new][start:]
+            batch.append(
+                dict(
+                    first_seed=SEEDS[start],
+                    last_seed=SEEDS[-1],
+                    baseline=old,
+                    treatment=new,
+                    base_loss=float(a.mean()),
+                    treatment_loss=float(b.mean()),
+                    **stats(a, b),
+                )
+            )
+        holm(batch)
+        replications.extend(batch)
+    csv_file(data / "replication.csv", replications)
     return effects
 
 

@@ -9,16 +9,19 @@ from ca_ring_timing_20m import CONTROL_SEEDS, design
 
 
 def rows_for(root: Path, stage: str):
-    assert stage == "feedback"
+    assert stage in ("feedback", "replication")
     prior = root.parent / "ring-timing-20m"
     assert read(prior / "inputs.json")["baselines"] == read(root / "inputs.json")["baselines"]
     rows = []
     for m, v, bits, row, _ in design(prior):
-        if bits == 4 and v == "after" and m in ("off", "after") and row["seed"] in CONTROL_SEEDS:
-            for conserve in (False, True):
-                settings = dict(row["values"], moment_second_weight=0.25, moment_conserve_second=conserve)
-                rows.append(candidate(32000, "ring", settings, row["seed"]))
-    assert len(rows) == len({r["id"] for r in rows}) == 32
+        if bits != 4 or v != "after" or m not in ("off", "after"):
+            continue
+        if (row["seed"] in CONTROL_SEEDS) != (stage == "feedback"):
+            continue
+        for conserve in (False, True) if stage == "feedback" else (True,):
+            settings = dict(row["values"], moment_second_weight=0.25, moment_conserve_second=conserve)
+            rows.append(candidate(32000, "ring", settings, row["seed"]))
+    assert len(rows) == len({r["id"] for r in rows}) == (32 if stage == "feedback" else 16)
     return sorted(rows, key=lambda r: r["id"])
 
 
@@ -39,4 +42,6 @@ if __name__ == "__main__":
         )
         print(len(rows_for(root, "feedback")), "new assignments")
     else:
-        drive(root, 1, 32, stages=("feedback",), build_rows=rows_for, prefix="ring-20m", walltime="00:35:00")
+        drive(
+            root, 1, 32, stages=("feedback", "replication"), build_rows=rows_for, prefix="ring-20m", walltime="00:35:00"
+        )

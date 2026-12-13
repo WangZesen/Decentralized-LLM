@@ -40,3 +40,7 @@ Some early checkpoints showed large losses when workers stored the decoded varia
 - Pair-sum preservation, $v_i^* = v_i + (u_j-u_i)/8$.
 
 The second rule transfers equal and opposite amounts between partners. With this weight the transfer cannot make the receiver negative in exact arithmetic, since rounding RMS to its nearest level gives $u_i \le 4v_i$. These 32 assignments are exploratory. Use the same first-moment weight, optimizer, partner schedule, model, data and evaluation as in the main study.
+
+## Replication of the sum-preserving rule
+
+After the first diagnostic runs indicated stable loss with pair-sum preservation, extend exactly those two post-update recipes to seeds 61–68 before seeing their outcomes. This adds 16 runs. Compare each with AWC, and the two-stream method with m alone, with v alone, and with the previous joint method. Report the new eight seeds separately and the pooled 16 descriptively. The baselines on seeds 61–68 have already been observed. Use paired intervals with Holm adjustment over the five replication contrasts.
