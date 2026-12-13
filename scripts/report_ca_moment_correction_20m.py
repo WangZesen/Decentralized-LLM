@@ -25,7 +25,7 @@ from decentralized_llm.runtime import source_digest
 PARAMS = ("moment_scope", "moment_bits", "moment_first_weight", "moment_second_weight", "moment_feedback")
 
 
-def audit(root, data):
+def audit(root: Path, data: Path):
     inputs = read(root / "inputs.json")
     assert inputs["account"] == ACCOUNT and inputs["preset"] == "20m"
     digest = source_digest(root / "source" / inputs["source_commit"] / "src/decentralized_llm")
@@ -83,7 +83,7 @@ def audit(root, data):
     return ledger
 
 
-def report(root, out):
+def report(root: Path, out: Path):
     data = out / "data"
     data.mkdir(exist_ok=True, parents=True)
     records = audit(root, data)
@@ -111,7 +111,7 @@ def report(root, out):
         rows = {}
         for seed in SEEDS:
 
-            def current(settings, seed=seed, topo=topo):
+            def current(settings: dict, seed: int = seed, topo: str = topo):
                 return by_id[candidate(32000, topo, settings, seed)["id"]]
 
             rows[seed] = {str(b): current(dict(recipe, moment_bits=b)) for b in (4, 8, 32)}

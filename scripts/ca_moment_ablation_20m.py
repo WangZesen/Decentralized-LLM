@@ -9,7 +9,7 @@ from ca_moment_correction_20m import SCOPES
 SEEDS = range(53, 61)
 
 
-def alternatives(recipe):
+def alternatives(recipe: dict):
     first, second = recipe["moment_first_weight"], recipe["moment_second_weight"]
     if first and second:
         yield "remove first", dict(recipe, moment_first_weight=0.0, moment_feedback=False)
@@ -18,7 +18,7 @@ def alternatives(recipe):
         yield "toggle feedback", dict(recipe, moment_feedback=not recipe["moment_feedback"])
 
 
-def rows_for(root, stage):
+def rows_for(root: Path, stage: str):
     assert stage == "ablation"
     confirmation = read(root / "manifests/confirmation.json")
     rows = {}

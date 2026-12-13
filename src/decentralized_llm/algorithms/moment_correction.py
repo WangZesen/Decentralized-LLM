@@ -14,10 +14,10 @@ def corrected_moments(m: torch.Tensor, v: torch.Tensor, cfg: OptimizerConfig, st
     peers = [peer_for(i, workers, "one_peer_ring", step) for i in range(workers)] if pair else []
     count = 2 if pair else workers
 
-    def pool(x):
+    def pool(x: torch.Tensor):
         return x + x[peers] if pair else x.sum(dim=0, keepdim=True)
 
-    def message(x, signed):
+    def message(x: torch.Tensor, signed: bool):
         if cfg.moment_bits == 32:
             return x
         flat = x.reshape(workers, -1)

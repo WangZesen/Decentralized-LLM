@@ -1,6 +1,7 @@
 """Screen direct moment corrections on tuned 20M AWC and confirm at three precisions."""
 
 import argparse
+from collections.abc import Iterable
 from pathlib import Path
 
 from ca_adamw_study import candidate, drive, prepare, ranked, read
@@ -11,7 +12,7 @@ STAGES = ("screen", "refine", "confirmation")
 VOCAB = 32000
 
 
-def ordinary(recipe):
+def ordinary(recipe: dict):
     return {k: v for k, v in recipe.items() if not k.startswith("moment_")}
 
 
@@ -22,12 +23,12 @@ def rows_for(root: Path, stage: str):
         baseline = next(b for b in inputs["baselines"] if b["topology"] == topo)
         base = dict(name="adamw", **{k.removeprefix("optimizer."): v for k, v in baseline["winner"]["values"].items()})
 
-        def add(recipe, seeds, topo=topo):
+        def add(recipe: dict, seeds: Iterable[int], topo: str = topo):
             for seed in seeds:
                 row = candidate(VOCAB, topo, recipe, seed)
                 unique[row["id"]] = row
 
-        def prior(name, seeds, topo=topo, scope=scope):
+        def prior(name: str, seeds: list[int], topo: str = topo, scope: str = scope):
             manifest = read(root / "manifests" / f"{name}.json")
             return ranked(
                 root, [r for r in manifest if r["topology"] == topo and r["values"].get("moment_scope") == scope], seeds

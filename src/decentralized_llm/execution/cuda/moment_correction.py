@@ -15,7 +15,7 @@ from .kernels import jit
 def _decoded(x, BITS: tl.constexpr, SIGNED: tl.constexpr):
     if BITS == 32:
         return x
-    limit: tl.constexpr = (1 << (BITS - SIGNED)) - 1
+    limit: tl.constexpr = (1 << (BITS - SIGNED)) - 1  # pyright: ignore[reportOperatorIssue]
     scale = tl.div_rn(tl.max(tl.abs(x), 1), float(limit))
     code = libdevice.rint(tl.div_rn(x, tl.where(scale > 0, scale, 1.0)[:, None]))
     return tl.maximum(-limit if SIGNED else 0, tl.minimum(limit, code)) * scale[:, None]
@@ -64,7 +64,7 @@ def _update(
         step = tl.load(STEP).to(tl.int32)
         partner = tl.where(((w + step) & 1) == 0, (w + 1) % N, (w + N - 1) % N)
         partner = tl.where(w < N, partner, 0)
-        count: tl.constexpr = 2 if PAIR else N
+        count: tl.constexpr = 2 if PAIR else N  # pyright: ignore[reportAssignmentType]
         numerator, variance = m, v
         if FIRST > 0:
             q = _decoded(m, BITS, True)

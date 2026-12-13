@@ -1,6 +1,7 @@
 """Mean conservation, exact-message limit and independent GH200 parity."""
 
 import copy
+from typing import Literal
 
 import pytest
 import torch
@@ -13,7 +14,7 @@ from decentralized_llm.models.packed import PackedLlama
 
 
 @pytest.mark.parametrize("bits", [4, 8, 32])
-def test_message_transfer(bits):
+def test_message_transfer(bits: Literal[4, 8, 32]):
     rng = torch.Generator().manual_seed(151)
     m = torch.randn(4, 515, generator=rng)
     v = torch.rand(4, 515, generator=rng)
@@ -34,7 +35,7 @@ def test_message_transfer(bits):
     [(4, 0.25, 0.0, True), (4, 0.0, 0.25, False), (8, 0.25, 0.75, False), (32, 0.25, 0.75, True)],
 )
 @pytest.mark.parametrize("scope", ["global", "pair"])
-def test_corrected_gpu(tiny_config: Config, scope, bits, first, second, feedback):
+def test_corrected_gpu(tiny_config: Config, scope: str, bits: int, first: float, second: float, feedback: bool):
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")
     from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW

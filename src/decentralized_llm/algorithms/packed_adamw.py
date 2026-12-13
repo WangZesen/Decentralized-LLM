@@ -4,7 +4,7 @@ import torch
 from torch import nn
 
 from decentralized_llm.algorithms.ca_adamw import CommunicationState, layer_name
-from decentralized_llm.config import Config
+from decentralized_llm.config import Config, OptimizerConfig
 from decentralized_llm.models.packed import PackedLlama
 from decentralized_llm.runtime import clip_grad_norm_
 from decentralized_llm.state import TorchState
@@ -100,7 +100,7 @@ class PackedAdamW:
         torch.autograd.graph.increment_version(self._parameters)
 
     @torch.no_grad()
-    def step_corrected(self, cfg, step: int):
+    def step_corrected(self, cfg: OptimizerConfig, step: int):
         from decentralized_llm.algorithms.moment_correction import corrected_moments
 
         lr = self.param_groups[0]["lr"]
