@@ -168,21 +168,29 @@ def verify_endpoint(root: Path, row: dict, receipt: dict, expected: dict, *, exp
     """Match the logged execution, data and final evaluation to the frozen candidate."""
     path = root / "trials" / row["id"] / receipt["attempt"]
     cfg = yaml.safe_load((path / "config.yaml").read_text())
+    sync = row["topology"] == "sync"
     assert cfg["runtime"]["seed"] == row["seed"]
-    assert cfg["runtime"]["training_backend"] == "packed" and cfg["runtime"]["execution_backend"] == "gh200"
+    assert cfg["runtime"]["training_backend"] == ("distributed" if sync else "packed")
+    assert cfg["runtime"]["execution_backend"] == "gh200"
     assert all(cfg["optimizer"][k] == v for k, v in row["values"].items())
     assert cfg["optimizer"]["grad_clip"] == 1 and cfg["training"]["tokens_per_parameters"] == 20
-    assert cfg["distributed"]["scheme"] == "awc" and cfg["distributed"]["error_feedback_gamma"] == 0
-    assert cfg["distributed"]["topology"] == {"cmp": "complete", "ring": "one_peer_ring"}[row["topology"]]
+    if sync:
+        assert cfg["distributed"]["mode"] == "ddp" and cfg["optimizer"]["name"] == "adamw"
+    else:
+        assert cfg["distributed"]["scheme"] == "awc" and cfg["distributed"]["error_feedback_gamma"] == 0
+        assert cfg["distributed"]["topology"] == {"cmp": "complete", "ring": "one_peer_ring"}[row["topology"]]
     assert cfg["model"]["vocab_size"] == row["vocab"] and cfg["model"]["context_length"] == 512
     assert cfg["training"]["batch_tokens"] == 65536 and cfg["lr_schedule"]["warmup_tokens_per_parameters"] == 4
     events = [json.loads(line) for line in (path / "events.jsonl").read_text().splitlines()]
     run = next(e for e in events if e["event"] == "run")
-    assert run["cache"] == expected["cache"] and run["world_size"] == 8 and run["physical_gpu_count"] == 1
+    assert (
+        run["cache"] == expected["cache"] and run["world_size"] == (1 if sync else 8) and run["physical_gpu_count"] == 1
+    )
     assert run["initialization"] == "shared_seed_v1" and run["sampling"]["data_reuse_factor"] == 1
     steps = expected_steps if expected_steps is not None else {8192: 1606, 32000: 3001}[row["vocab"]]
     assert run["sampling"]["unique_training_tokens"] == steps * cfg["training"]["batch_tokens"]
-    assert next(e for e in events if e["event"] == "execution")["policy"]["update_capture"]
+    if not sync:
+        assert next(e for e in events if e["event"] == "execution")["policy"]["update_capture"]
     if receipt["status"] == "complete":
         result_record = read(path / "result.json")
         val = result_record["validation"]
