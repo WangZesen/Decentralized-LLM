@@ -22,7 +22,9 @@ def design(root: Path):
     (baseline,) = inputs["baselines"]
     assert baseline["topology"] == "ring" and baseline["vocab"] == 32000
     assert baseline in read(previous / "inputs.json")["baselines"]
-    base = dict(name="adamw", **{k.removeprefix("optimizer."): v for k, v in baseline["winner"]["values"].items()})
+    base: dict = dict(
+        name="adamw", **{k.removeprefix("optimizer."): v for k, v in baseline["winner"]["values"].items()}
+    )
     report = root.parents[1] / "ca-adamw" / PREVIOUS
     origins = {r["trial"]: PREVIOUS for r in source_rows(report, "trials.csv")}
     for r in source_rows(report, "paired-seeds.csv"):

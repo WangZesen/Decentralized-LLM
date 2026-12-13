@@ -104,6 +104,7 @@ class OptimizerConfig(StrictModel):
     moment_second_feedback: bool = False
     moment_first_after_update: bool = False
     moment_second_after_update: bool = False
+    moment_conserve_second: bool = False
     moment_bits: Literal[4, 8, 32] = 4
     moment_scope: Literal["global", "pair"] = "global"
 
@@ -150,7 +151,12 @@ class OptimizerConfig(StrictModel):
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
         if not self.correct_moments:
             exclude.update(name for name in type(self).model_fields if name.startswith("moment_"))
-        for field in ("moment_second_feedback", "moment_first_after_update", "moment_second_after_update"):
+        for field in (
+            "moment_second_feedback",
+            "moment_first_after_update",
+            "moment_second_after_update",
+            "moment_conserve_second",
+        ):
             if not getattr(self, field):
                 exclude.add(field)
         if self.name != "ca_adamw":
@@ -419,6 +425,10 @@ class Config(StrictModel):
             raise ValueError("post-update first-moment correction requires moment_feedback")
         if opt.moment_second_after_update and not opt.moment_second_feedback:
             raise ValueError("post-update second-moment correction requires moment_second_feedback")
+        # A nonzero rounded RMS can be up to twice its input. Limit the outgoing
+        # transfer to avoid subtracting more than the worker's local variance.
+        if opt.moment_conserve_second and (opt.moment_scope != "pair" or not 0 < opt.moment_second_weight <= 0.5):
+            raise ValueError("sum-preserving variance exchange requires pair scope and a weight in (0, 0.5]")
         if opt.correct_moments and (
             opt.name != "adamw"
             or self.runtime.training_backend != "packed"

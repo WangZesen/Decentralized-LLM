@@ -31,3 +31,12 @@ Use full-validation cross-entropy in nats/token. Positive paired gain means that
 - **Practical replacement.** Compare deferring both streams against the previous joint method. This contrast changes timing and v persistence together.
 
 Recheck the 56 archived outcomes against the prior ledgers and run the other 200 four-bit or baseline cells. Add 16 diagnostic FP32 controls on seeds 53–60 for After v alone and After both. These controls probe whether repeated low-precision feedback affects the result. Retain all nonfinite outcomes and summarize high finite losses explicitly. The earlier component checks used seeds 53–60, so show the previously untested eight seeds separately for those comparisons.
+
+## Exploratory follow-up on variance feedback
+
+Some early checkpoints showed large losses when workers stored the decoded variance blend. One possible reason is that the sum of the two stored second moments can drift whenever the decoded contributions differ from the true values. To separate strength and conservation, repeat the After v-only and After both cells on seeds 53–60 with a weaker second-moment weight η = ¼. Compare two rules using the same unsigned four-bit RMS messages and the same weight.
+
+- Ordinary blend, $v_i^* = v_i + (u_j-v_i)/8$.
+- Pair-sum preservation, $v_i^* = v_i + (u_j-u_i)/8$.
+
+The second rule transfers equal and opposite amounts between partners. With this weight the transfer cannot make the receiver negative in exact arithmetic, since rounding RMS to its nearest level gives $u_i \le 4v_i$. These 32 assignments are exploratory. Use the same first-moment weight, optimizer, partner schedule, model, data and evaluation as in the main study.

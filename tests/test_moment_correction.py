@@ -77,6 +77,24 @@ def test_pair_update_and_state(tiny_config: Config, first: str, second: str):
         torch.testing.assert_close(backend.second_moment_storage[:, 0], v)
 
 
+def test_second_pair_conservation():
+    cfg = OptimizerConfig(moment_scope="pair", moment_second_weight=0.25, moment_conserve_second=True)
+    v = torch.tensor([[225.0, 0.0625, 0.26], [225.0, 0.0625, 0.0]])
+    _, corrected = corrected_moments(torch.zeros_like(v), v, cfg, 0)
+    torch.testing.assert_close(corrected.sum(0), v.sum(0))
+    torch.testing.assert_close(corrected[:, 1], v[:, 1])
+    torch.testing.assert_close(corrected[:, 2], torch.tensor([0.135, 0.125]))
+    cfg.moment_conserve_second = False
+    _, standard = corrected_moments(torch.zeros_like(v), v, cfg, 0)
+    torch.testing.assert_close(standard[:, 1], 0.875 * v[:, 1])
+
+
+@pytest.mark.cuda
+@pytest.mark.parametrize("first", [0.0, 0.5])
+def test_conserved_gpu(tiny_config: Config, first: float):
+    check_gpu(tiny_config, "pair", 4, first, 0.25, first > 0, first > 0, True, True, conserve=True)
+
+
 @pytest.mark.cuda
 @pytest.mark.parametrize(
     "bits,first,second,feedback,after_m,after_v,store_v",
@@ -106,6 +124,22 @@ def test_corrected_gpu(
     after_v: bool,
     store_v: bool,
 ):
+    check_gpu(tiny_config, scope, bits, first, second, feedback, after_m, after_v, store_v, conserve=False)
+
+
+def check_gpu(
+    tiny_config: Config,
+    scope: str,
+    bits: int,
+    first: float,
+    second: float,
+    feedback: bool,
+    after_m: bool,
+    after_v: bool,
+    store_v: bool,
+    *,
+    conserve: bool,
+):
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")
     from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
@@ -121,6 +155,7 @@ def test_corrected_gpu(
         moment_second_feedback=store_v,
         moment_first_after_update=after_m,
         moment_second_after_update=after_v,
+        moment_conserve_second=conserve,
         moment_bits=bits,
         moment_scope=scope,
     )

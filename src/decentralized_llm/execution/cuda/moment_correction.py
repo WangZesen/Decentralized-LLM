@@ -45,6 +45,7 @@ def _update(
     SECOND_FEEDBACK: tl.constexpr,
     FIRST_AFTER: tl.constexpr,
     SECOND_AFTER: tl.constexpr,
+    CONSERVE_SECOND: tl.constexpr,
     BITS: tl.constexpr,
     PAIR: tl.constexpr,
 ):
@@ -77,8 +78,12 @@ def _update(
             if BITS != 32:
                 qr = _decoded(tl.sqrt(v), BITS, False)
                 qv = qr * qr
-            target = (v + tl.maximum(0.0, _pool(qv, partner, PAIR) - qv)) / count
-            corrected_v = v + SECOND * (target - v)
+            if CONSERVE_SECOND:
+                other = tl.gather(qv, tl.broadcast_to(partner[:, None], qv.shape), axis=0)
+                corrected_v = tl.maximum(0.0, v + (SECOND / 2) * (other - qv))
+            else:
+                target = (v + tl.maximum(0.0, _pool(qv, partner, PAIR) - qv)) / count
+                corrected_v = v + SECOND * (target - v)
         numerator = m if FIRST_AFTER else corrected_m
         variance = v if SECOND_AFTER else corrected_v
         denom = tl.sqrt(variance) / tl.load(COEF + 2) + EPS
@@ -114,6 +119,7 @@ def correct_step(opt, cfg):
         cfg.moment_second_feedback,
         cfg.moment_first_after_update,
         cfg.moment_second_after_update,
+        cfg.moment_conserve_second,
         cfg.moment_bits,
         cfg.moment_scope == "pair",
         enable_fp_fusion=False,
