@@ -442,6 +442,10 @@ class ArenaAdamW:
             from .ca_oracles import oracle_step
 
             oracle_step(self, teacher)
+        elif cfg.correct_moments:
+            from .moment_correction import correct_step
+
+            correct_step(self, cfg)
         else:
             self._apply_adam(cfg)
         if self.ca is not None:

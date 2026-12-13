@@ -116,7 +116,10 @@ class PackedBackend:
             else:
                 if cfg.distributed.mode == "decentralized" and cfg.distributed.scheme == "awc":
                     self.model.mix_(cfg.distributed.topology, step)
-                self.optimizer.step()
+                if cfg.optimizer.correct_moments:
+                    self.optimizer.step_corrected(cfg.optimizer, step)
+                else:
+                    self.optimizer.step()
             if cfg.distributed.mode == "decentralized" and cfg.distributed.scheme == "atc":
                 self.model.mix_(cfg.distributed.topology, step)
             means = loss_sum / denominator

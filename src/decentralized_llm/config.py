@@ -98,6 +98,16 @@ class OptimizerConfig(StrictModel):
     weight_decay: float = Field(default=0.1, ge=0)
     grad_clip: float | None = Field(default=1.0, gt=0)
 
+    moment_first_weight: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
+    moment_second_weight: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
+    moment_feedback: bool = False
+    moment_bits: Literal[4, 8, 32] = 4
+    moment_scope: Literal["global", "pair"] = "global"
+
+    @property
+    def correct_moments(self) -> bool:
+        return self.moment_first_weight > 0 or self.moment_second_weight > 0
+
     ca_gamma: float = Field(default=0.5, ge=0, le=1, allow_inf_nan=False)
     ca_beta3: float = Field(default=0.99, ge=0, lt=1)
     ca_warmup_steps: int = Field(default=100, ge=0, strict=True)
@@ -135,6 +145,8 @@ class OptimizerConfig(StrictModel):
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
+        if not self.correct_moments:
+            exclude.update(name for name in type(self).model_fields if name.startswith("moment_"))
         if self.name != "ca_adamw":
             exclude.update(name for name in type(self).model_fields if name.startswith("ca_"))
         else:
@@ -393,6 +405,19 @@ class Config(StrictModel):
         ):
             raise ValueError("a fixed accuracy applies only to shared and independent corruption")
         opt = self.optimizer
+        if opt.moment_feedback and not opt.moment_first_weight:
+            raise ValueError("moment feedback requires a positive first-moment weight")
+        if opt.correct_moments and (
+            opt.name != "adamw"
+            or self.runtime.training_backend != "packed"
+            or self.distributed.mode != "decentralized"
+            or self.distributed.scheme != "awc"
+            or self.distributed.error_feedback_gamma != 0
+            or (opt.moment_scope == "pair" and self.distributed.topology != "one_peer_ring")
+        ):
+            raise ValueError(
+                "moment correction requires packed AWC AdamW without error feedback and pair scope requires ring"
+            )
         if opt.ca_oracle != "momentum_vote" and (opt.ca_vote_scope, opt.ca_vote_source, opt.ca_vote_bits) != (
             "global",
             "momentum",

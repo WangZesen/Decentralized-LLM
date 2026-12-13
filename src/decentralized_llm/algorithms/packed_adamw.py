@@ -100,6 +100,29 @@ class PackedAdamW:
         torch.autograd.graph.increment_version(self._parameters)
 
     @torch.no_grad()
+    def step_corrected(self, cfg, step: int):
+        from decentralized_llm.algorithms.moment_correction import corrected_moments
+
+        lr = self.param_groups[0]["lr"]
+        for entry, parameter in zip(self.layout, self._parameters, strict=True):
+            grad = parameter.grad
+            assert grad is not None
+            m = self.model.parameter_view(self.first_moment_storage, entry)
+            v = self.model.parameter_view(self.second_moment_storage, entry)
+            m.lerp_(grad, 1 - cfg.beta1)
+            v.mul_(cfg.beta2).addcmul_(grad, grad, value=1 - cfg.beta2)
+            numerator, variance = corrected_moments(m, v, cfg, step)
+            if cfg.moment_feedback:
+                m.copy_(numerator)
+            if len(entry.shape) >= 2:
+                parameter.mul_(1 - lr * cfg.weight_decay)
+            denominator = variance.sqrt().div_((1 - cfg.beta2 ** (step + 1)) ** 0.5).add_(cfg.eps)
+            parameter.addcdiv_(numerator, denominator, value=-lr / (1 - cfg.beta1 ** (step + 1)))
+        for optimizer, parameters in zip(self.optimizers, self.local_parameters, strict=True):
+            for parameter in parameters:
+                optimizer.state[parameter]["step"].add_(1)
+
+    @torch.no_grad()
     def step_awc(self, topology: str, step: int, teacher: torch.Tensor | None = None) -> None:
         """Observe the unmixed parameters and use the exact direction, excluding decay."""
         ca = self.ca
