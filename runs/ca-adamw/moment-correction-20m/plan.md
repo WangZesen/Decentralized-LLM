@@ -23,3 +23,7 @@ Use the 20M preset (20,403,520 parameters), 32K TinyLlama tokenizer, C4, eight l
 | Confirm | 53–68 | Freeze one winner per scope and test four-bit, eight-bit and FP32 messages. Include ordinary AWC at every selected recipe and the archived independently tuned AWC on the same seeds. |
 
 The primary comparisons are paired four-bit gains over independently tuned AWC, one per scope. Use individual paired Student 95% intervals and Holm adjustment across the three tests. Also report paired comparisons against matched ordinary AWC and the earlier four-bit sign-only vote, and paired precision effects. The sign-only vote uses its previously selected optimizer recipe. Treat the archived common-weight projection and synchronous results as context. Audit endpoint identity, accounting and failed assignments before interpretation. This study tests a finite set of two moment-correction rules.
+
+## Component check
+
+On seeds 53–60, hold the selected four-bit recipe fixed and toggle first-moment feedback wherever the winner uses momentum. If the winner uses both streams, separately remove the first and the second correction. A second-only winner already has an ordinary AWC control. Report the paired effects as secondary mechanism checks. This addendum was recorded while all 32 initial screen trials were still running and before any full-validation loss was available.
