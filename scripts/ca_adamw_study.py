@@ -36,6 +36,9 @@ def read(path: Path):
 
 
 def archive(root: Path, vocab: int, topology: str, preset: str = "10m"):
+    if topology == "sync":
+        suffix = "-bpe8192" if vocab == 8192 else ""
+        return root.parents[1] / "r-tuning" / f"{preset}-sync-1w-512c-128bs-20tpp-lr-wd-betas-warmup4{suffix}"
     name = f"{preset}-awc-8w-{topology}-512c-128bs-20tpp-lr-wd-betas-warmup4"
     if vocab == 8192:
         name += "-bpe8192-extended"
