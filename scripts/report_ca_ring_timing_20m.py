@@ -23,39 +23,35 @@ from report_style import METHOD_COLORS
 from decentralized_llm.runtime import source_digest
 
 
-def audit(root: Path, data: Path):
-    manifest = root / "manifests/timing.json"
-    assert read(manifest) == rows_for(root, "timing")
+def verify_assignments(
+    root: Path, assigned: list[tuple[str, str, int, dict, str | None, float, float]], *, extra: Path | None = None
+):
+    """Reconcile both topology studies with the same archived ledger and training checks."""
+    inputs = read(root / "inputs.json")
+    (expected,) = inputs["baselines"]
+    assert inputs["account"] == ACCOUNT and inputs["preset"] == "20m"
+    scope = {"ring": "pair", "cmp": "global"}[expected["topology"]]
     previous = root.parents[1] / "ca-adamw" / PREVIOUS
     archive = {r["trial"]: r for r in source_rows(previous, "trials.csv")}
     archive.update(
         {
             r["trial"]: r
             for r in source_rows(previous, "paired-seeds.csv")
-            if r["topology"] == "ring" and r["arm"] == "tuned"
+            if r["topology"] == expected["topology"] and r["arm"] == "tuned"
         }
     )
-    inputs = read(root / "inputs.json")
-    (expected,) = inputs["baselines"]
-    assert inputs["account"] == ACCOUNT and inputs["preset"] == "20m"
-    extra = root.parent / "ring-feedback-20m"
-    extra_manifest = extra / "manifests/feedback.json"
-    assert read(extra_manifest) == feedback_rows(extra, "feedback")
-    replication = extra / "manifests/replication.json"
-    assert read(replication) == feedback_rows(extra, "replication")
     sources = {}
     for folder in (root, root.parent / PREVIOUS, root.parent / BASELINE, extra):
+        if folder is None:
+            continue
         info = read(folder / "inputs.json")
         assert expected in info["baselines"] and info["account"] == ACCOUNT
         commit = info["source_commit"]
         digest = source_digest(folder / "source" / commit / "src/decentralized_llm")
         sources[folder.name] = dict(commit=commit, source_sha256=digest)
     records = []
-    assigned = list(design(root))
-    for row in read(extra_manifest) + read(replication):
-        m = "after" if row["values"]["moment_first_weight"] else "off"
-        assigned.append((m, "after", 4, row, extra.name))
-    for m, v, bits, row, origin in assigned:
+    for m, v, bits, row, origin, alpha, weight in assigned:
+        assert row["topology"] == expected["topology"]
         camp = root.parent / origin if origin else root
         trial = camp / "trials" / row["id"]
         assert read(trial / "trial.json") == row
@@ -66,8 +62,7 @@ def audit(root: Path, data: Path):
         assert digest == sources[camp.name]["source_sha256"]
         path = trial / receipt["attempt"]
         opt = yaml.safe_load((path / "config.yaml").read_text())["optimizer"]
-        assert opt.get("moment_first_weight", 0) == (0.5 if m != "off" else 0)
-        weight = 0.25 if camp == extra else float(v != "off")
+        assert opt.get("moment_first_weight", 0) == alpha
         assert opt.get("moment_second_weight", 0) == weight
         assert opt.get("moment_conserve_second", False) == row["values"].get("moment_conserve_second", False)
         assert opt.get("moment_feedback", False) == (m in ("before", "after"))
@@ -77,7 +72,7 @@ def audit(root: Path, data: Path):
         for key, x in expected["winner"]["values"].items():
             assert opt[key.removeprefix("optimizer.")] == x
         if m != "off" or v != "off":
-            assert opt["moment_scope"] == "pair" and opt["moment_bits"] == bits
+            assert opt["moment_scope"] == scope and opt["moment_bits"] == bits
         checks = {"receipt_sha256": file_hash(trial / "outcome.json")}
         for name in ("config.yaml", "events.jsonl", "metrics.jsonl", "result.json"):
             checks[name + "_sha256"] = file_hash(path / name) if (path / name).is_file() else ""
@@ -111,6 +106,27 @@ def audit(root: Path, data: Path):
                 **checks,
             )
         )
+    return records, sources
+
+
+def audit(root: Path, data: Path):
+    manifest = root / "manifests/timing.json"
+    assert read(manifest) == rows_for(root, "timing")
+    previous = root.parents[1] / "ca-adamw" / PREVIOUS
+    inputs = read(root / "inputs.json")
+    extra = root.parent / "ring-feedback-20m"
+    extra_manifest = extra / "manifests/feedback.json"
+    assert read(extra_manifest) == feedback_rows(extra, "feedback")
+    replication = extra / "manifests/replication.json"
+    assert read(replication) == feedback_rows(extra, "replication")
+    assigned = [
+        (m, v, bits, row, origin, 0.5 if m != "off" else 0, float(v != "off"))
+        for m, v, bits, row, origin in design(root)
+    ]
+    for row in read(extra_manifest) + read(replication):
+        m = "after" if row["values"]["moment_first_weight"] else "off"
+        assigned.append((m, "after", 4, row, extra.name, 0.5 if m == "after" else 0, 0.25))
+    records, sources = verify_assignments(root, assigned, extra=extra)
     assert len(records) == len({r["trial"] for r in records}) == 320
     csv_file(data / "trials.csv", records)
     accounting(root, [r for r in records if r["campaign"] == root.name], data, account=ACCOUNT)

@@ -1,0 +1,14 @@
+{
+  "data/checks.md": "d7334a0cb5158eb88be1ffbb0c0df17f411c19d3cf1ef5bf91a6af9944cd1bcd",
+  "data/comparisons.csv": "f41af19d37a96fff5dd0cee500d1281244a1fcaf2073997df8a03a9020e892c0",
+  "data/exploratory-splits.csv": "95b0c2f7e4c165a59615fc88c35d1728803d588046fec07d0a326a664d33e12f",
+  "data/exploratory.csv": "d7214c7542af87a98b4531b29859eeacfc6fa32d3ea0c9769c932aba8a53107a",
+  "data/inputs.json": "c11f8431b226a0feb115c85ac19b617ffae3df0612dc9aaac9a1d83fefb7c8b9",
+  "data/means.csv": "1f1a5767d25f100737055b1d9090067202a02146439909d17f6b299e24dcd40d",
+  "data/slurm-jobs.csv": "15a75fcaa6d1b30f4432484795f0da10616c78ad0cd0254d62c79661e88d2cfa",
+  "data/split-seeds.csv": "b9eb787522f511972b8830811e85d7de9e2766366b0943e6b2d77ce0e1ece416",
+  "data/trials.csv": "f16df50bf16631dc808c589784260111cf4c1622c6a0db3a144b88f023873a92",
+  "figures/gains.svg": "8462a95e94a6bdf2ed77e176084889a3776966ebc84380b874467727192a4756",
+  "plan.md": "58e530adcc1d50704cb162f6893d85847721aaeb2de56d9a0745c25a89d96ca8",
+  "results.md": "4ef9c6d5db9d094b464511ff79f92a5885f01c2fb3bd94ecffea77ec6fdae8a6"
+}
