@@ -427,8 +427,10 @@ class Config(StrictModel):
             raise ValueError("post-update second-moment correction requires moment_second_feedback")
         # A nonzero rounded RMS can be up to twice its input. Limit the outgoing
         # transfer to avoid subtracting more than the worker's local variance.
-        if opt.moment_conserve_second and (opt.moment_scope != "pair" or not 0 < opt.moment_second_weight <= 0.5):
-            raise ValueError("sum-preserving variance exchange requires pair scope and a weight in (0, 0.5]")
+        if opt.moment_conserve_second:
+            limit = 0.5 if opt.moment_scope == "pair" else 0.25
+            if not 0 < opt.moment_second_weight <= limit:
+                raise ValueError(f"sum-preserving variance exchange requires a weight in (0, {limit}]")
         if opt.correct_moments and (
             opt.name != "adamw"
             or self.runtime.training_backend != "packed"

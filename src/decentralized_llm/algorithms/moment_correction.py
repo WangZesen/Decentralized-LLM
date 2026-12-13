@@ -34,7 +34,8 @@ def corrected_moments(m: torch.Tensor, v: torch.Tensor, cfg: OptimizerConfig, st
     if cfg.moment_second_weight:
         qv = v if cfg.moment_bits == 32 else message(v.sqrt(), False).square()
         if cfg.moment_conserve_second:
-            variance = (v + (cfg.moment_second_weight / 2) * (qv[peers] - qv)).clamp_min(0)
+            delta = (qv[peers] - qv) / 2 if pair else qv.mean(0) - qv
+            variance = (v + cfg.moment_second_weight * delta).clamp_min(0)
         else:
             # The receiver knows its exact local v. Roundoff in the sum can hide very small peers.
             target = (v + (pool(qv) - qv).clamp_min(0)) / count

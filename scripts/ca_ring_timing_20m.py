@@ -15,12 +15,12 @@ MODES = ("off", "current", "before", "after")
 CONTROL_SEEDS = range(53, 61)
 
 
-def design(root: Path):
+def design(root: Path, topology: str = "ring"):
     previous = root.parent / PREVIOUS
     inputs = read(root / "inputs.json")
     assert inputs["account"] == ACCOUNT and inputs["preset"] == "20m"
     (baseline,) = inputs["baselines"]
-    assert baseline["topology"] == "ring" and baseline["vocab"] == 32000
+    assert topology in ("ring", "cmp") and baseline["topology"] == topology and baseline["vocab"] == 32000
     assert baseline in read(previous / "inputs.json")["baselines"]
     base: dict = dict(
         name="adamw", **{k.removeprefix("optimizer."): v for k, v in baseline["winner"]["values"].items()}
@@ -28,7 +28,7 @@ def design(root: Path):
     report = root.parents[1] / "ca-adamw" / PREVIOUS
     origins = {r["trial"]: PREVIOUS for r in source_rows(report, "trials.csv")}
     for r in source_rows(report, "paired-seeds.csv"):
-        if r["topology"] == "ring" and r["arm"] == "tuned":
+        if r["topology"] == topology and r["arm"] == "tuned":
             origins[r["trial"]] = BASELINE
     arms = [(m, v, 4, SEEDS) for m, v in product(MODES, repeat=2)]
     arms += [(m, "after", 32, CONTROL_SEEDS) for m in ("off", "after")]
@@ -38,7 +38,7 @@ def design(root: Path):
             settings.update(
                 moment_first_weight=0.0 if m == "off" else 0.5,
                 moment_second_weight=0.0 if v == "off" else 1.0,
-                moment_scope="pair",
+                moment_scope="pair" if topology == "ring" else "global",
                 moment_bits=bits,
                 moment_feedback=m in ("before", "after"),
             )
@@ -49,7 +49,7 @@ def design(root: Path):
             if v == "after":
                 settings["moment_second_after_update"] = True
         for seed in seeds:
-            row = candidate(32000, "ring", settings, seed)
+            row = candidate(32000, topology, settings, seed)
             yield m, v, bits, row, origins.get(row["id"])
 
 

@@ -31,17 +31,19 @@ def test_message_transfer(bits: Literal[4, 8, 32]):
 
 @pytest.mark.parametrize("first", ["off", "current", "before", "after"])
 @pytest.mark.parametrize("second", ["off", "current", "before", "after"])
-def test_pair_update_and_state(tiny_config: Config, first: str, second: str):
+@pytest.mark.parametrize("scope", ["pair", "global"])
+def test_update_and_state(tiny_config: Config, first: str, second: str, scope: str):
     """Check all treatment cells against hand-computed moment and parameter trajectories."""
     raw = tiny_config.model_dump()
     raw["runtime"]["training_backend"] = "packed"
-    raw["distributed"].update(mode="decentralized", scheme="awc", topology="one_peer_ring", gpus_per_node=4)
+    topology = "one_peer_ring" if scope == "pair" else "complete"
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology=topology, gpus_per_node=4)
     raw["training"].update(batch_tokens=32, num_accumulation=1)
     raw["optimizer"].update(
         weight_decay=0.0,
         moment_first_weight=0.5 if first != "off" else 0.0,
         moment_second_weight=1.0 if second != "off" else 0.0,
-        moment_scope="pair",
+        moment_scope=scope,
         moment_feedback=first in ("before", "after"),
         moment_second_feedback=second in ("before", "after"),
         moment_first_after_update=first == "after",
@@ -58,16 +60,22 @@ def test_pair_update_and_state(tiny_config: Config, first: str, second: str):
         g = torch.tensor([1.0, -2.0, 3.0, 4.0]).roll(step)
         for p in model.parameters():
             p.grad = g.view(4, *([1] * (p.ndim - 1))).expand_as(p).contiguous()
-        model.mix_("one_peer_ring", step)
+        model.mix_(topology, step)
         backend.step_corrected(opt, step)
         m = opt.beta1 * m + (1 - opt.beta1) * g
         v = opt.beta2 * v + (1 - opt.beta2) * g.square()
-        mc = 0.75 * m + 0.25 * m[peer]
-        vc = 0.5 * (v + v[peer])
+        if scope == "pair":
+            mc = 0.75 * m + 0.25 * m[peer]
+            vc = 0.5 * (v + v[peer])
+            base = (x + x[peer]) / 2
+        else:
+            mc = (m + m.mean()) / 2
+            vc = v.mean().expand_as(v)
+            base = x.mean()
         num = mc if first in ("current", "before") else m
         var = vc if second in ("current", "before") else v
         direction = (num / (1 - opt.beta1 ** (step + 1))) / ((var / (1 - opt.beta2 ** (step + 1))).sqrt() + opt.eps)
-        x = (x + x[peer]) / 2 - opt.lr * direction
+        x = base - opt.lr * direction
         if first in ("before", "after"):
             m = mc
         if second in ("before", "after"):
@@ -89,10 +97,24 @@ def test_second_pair_conservation():
     torch.testing.assert_close(standard[:, 1], 0.875 * v[:, 1])
 
 
+def test_global_second_conservation():
+    cfg = OptimizerConfig(moment_second_weight=0.25, moment_conserve_second=True)
+    v = torch.zeros(8, 257)
+    v[:, 0] = 225.0  # RMS scale 1, just above the first rounding boundary.
+    v[0, 1] = 0.25001
+    v[:, 256] = torch.arange(8).square()
+    _, corrected = corrected_moments(torch.zeros_like(v), v, cfg, 0)
+    assert (corrected >= 0).all()
+    torch.testing.assert_close(corrected.sum(0), v.sum(0))
+    torch.testing.assert_close(corrected[:, 1], torch.tensor([0.03126] + [0.03125] * 7))
+    torch.testing.assert_close(corrected[:, 256], v[:, 256].lerp(v[:, 256].mean(), 0.25))
+
+
 @pytest.mark.cuda
 @pytest.mark.parametrize("first", [0.0, 0.5])
-def test_conserved_gpu(tiny_config: Config, first: float):
-    check_gpu(tiny_config, "pair", 4, first, 0.25, first > 0, first > 0, True, True, conserve=True)
+@pytest.mark.parametrize("scope", ["pair", "global"])
+def test_conserved_gpu(tiny_config: Config, first: float, scope: str):
+    check_gpu(tiny_config, scope, 4, first, 0.25, first > 0, first > 0, True, True, conserve=True)
 
 
 @pytest.mark.cuda
@@ -146,7 +168,9 @@ def check_gpu(
 
     raw = tiny_config.model_dump()
     raw["runtime"]["training_backend"] = "packed"
-    raw["distributed"].update(mode="decentralized", scheme="awc", topology="one_peer_ring", gpus_per_node=4)
+    topology = "complete" if conserve and scope == "global" else "one_peer_ring"
+    workers = 8 if topology == "complete" else 4
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology=topology, gpus_per_node=workers)
     raw["training"].update(batch_tokens=32, num_accumulation=1)
     raw["optimizer"].update(
         moment_first_weight=first,
@@ -161,8 +185,8 @@ def check_gpu(
     )
     cfg = Config.model_validate(raw)
     canonical = initialize_model(cfg)
-    cpu = PackedLlama(cfg.model, 4, canonical=canonical)
-    gpu = PackedLlama(cfg.model, 4, canonical=canonical).cuda()
+    cpu = PackedLlama(cfg.model, workers, canonical=canonical)
+    gpu = PackedLlama(cfg.model, workers, canonical=canonical).cuda()
     ref = PackedAdamW(cpu, cfg)
     opt = ArenaAdamW(gpu, cfg)
     rng = torch.Generator().manual_seed(9181)
@@ -177,7 +201,7 @@ def check_gpu(
         ref.clip_grad_norm_(cfg.optimizer.grad_clip)
         cpu.mix_(cfg.distributed.topology, step)
         ref.step_corrected(cfg.optimizer, step)
-        opt.step(torch.ones(4, device="cuda"))
+        opt.step(torch.ones(workers, device="cuda"))
         opt.inspect(step + 1)
         for a, b in (
             (cpu.parameter_storage, gpu.parameter_storage),

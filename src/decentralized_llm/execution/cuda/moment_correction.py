@@ -79,8 +79,12 @@ def _update(
                 qr = _decoded(tl.sqrt(v), BITS, False)
                 qv = qr * qr
             if CONSERVE_SECOND:
-                other = tl.gather(qv, tl.broadcast_to(partner[:, None], qv.shape), axis=0)
-                corrected_v = tl.maximum(0.0, v + (SECOND / 2) * (other - qv))
+                if PAIR:
+                    other = tl.gather(qv, tl.broadcast_to(partner[:, None], qv.shape), axis=0)
+                    delta = (other - qv) / 2
+                else:
+                    delta = _pool(qv, partner, PAIR) / N - qv
+                corrected_v = tl.maximum(0.0, v + SECOND * delta)
             else:
                 target = (v + tl.maximum(0.0, _pool(qv, partner, PAIR) - qv)) / count
                 corrected_v = v + SECOND * (target - v)
