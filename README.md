@@ -315,6 +315,63 @@ are `train` events in `events.jsonl`, with `local_losses` and `local_gradient_no
 in logical-rank order (one entry for the shared synchronous model). Preflight, run metadata,
 and benchmarks report both logical world size and physical resource counts.
 
+### Selecting tensors for moment sharing
+
+For packed decentralized AWC AdamW, set `optimizer.moment_targets` to
+`embedding`, `norm`, `embedding_norm`, or `transformer_matrices` to restrict
+an active moment correction. The default `all` retains the full correction.
+Every worker mixes all parameters. Unselected tensors use and store the local
+moments. The embedding and LM head share one matrix, and the normalization
+group includes the final RMSNorm. RoPE has no trainable positions.
+
+The following overlay selects the embedding and norms on the alternating ring.
+
+```yaml
+runtime:
+  training_backend: packed
+distributed:
+  mode: decentralized
+  scheme: awc
+  topology: one_peer_ring
+  nodes: 1
+  gpus_per_node: 8
+optimizer:
+  name: adamw
+  moment_targets: embedding_norm
+  moment_scope: pair
+  moment_bits: 4
+  moment_first_weight: 0.5
+  moment_second_weight: 1.0
+  moment_feedback: true
+```
+
+For the complete graph, set topology to `complete`, scope to `global` and the
+second weight to `0.25`. Set `moment_bits` to 32 to send uncompressed moments.
+The execution policy records `moment_exchange` with selected tensor counts,
+message sizes and aggregate sent bytes per update. These counts model the
+collectives in the [protocol](runs/ca-adamw/layer-moments-20m/plan.md).
+
+Rebuild the [comparison](runs/ca-adamw/layer-moments-20m/results.md) from
+the two checksummed seed tables with SciPy from the evaluation extra.
+
+```bash
+uv run --extra evaluation python scripts/report_ca_layer_moments_20m.py runs/replay-layer-moments \
+  --replay runs/ca-adamw/layer-moments-20m
+```
+
+For fresh runs, the study driver expects the original tuned winners, C4
+cache and archived controls in `runs/`. Preparation snapshots HEAD. The
+reported training revision is `fafbb29`. Use a new campaign directory and a
+checkout of the synchronous study for the raw audit.
+
+```bash
+root=runs/ca-momentum/new-layer-moments-20m
+uv run python scripts/ca_layer_moments_20m.py prepare "$root"
+uv run python scripts/ca_layer_moments_20m.py drive "$root"
+uv run --extra evaluation python scripts/report_ca_layer_moments_20m.py "$root/report" \
+  --campaign "$root" --sync-runs ../Decentralized-LLM-sync-quantized/runs
+```
+
 ## Model quality benchmarks
 
 Install the optional evaluation dependencies with `uv sync --extra evaluation` in

@@ -299,3 +299,48 @@ def test_selected_updates(tiny_config: Config, scope: str, bits: int, target: st
                 torch.testing.assert_close(
                     sims[0].model.parameter_view(a, e), ref.model.parameter_view(b, e), rtol=1e-5, atol=2e-7
                 )
+
+
+@pytest.mark.parametrize("target", [*TARGETS, "all"])
+@pytest.mark.parametrize("bits", [4, 32])
+@pytest.mark.parametrize("top", ["complete", "one_peer_ring"])
+def test_layer_payload(tiny_config: Config, top: str, bits: int, target: str):
+    from decentralized_llm.algorithms.moment_correction import moment_exchange
+    from decentralized_llm.models.packed import ParameterLayout
+
+    raw = tiny_config.model_dump()
+    raw["runtime"]["training_backend"] = "packed"
+    raw["training"].update(batch_tokens=32, num_accumulation=1)
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology=top, gpus_per_node=8)
+    raw["optimizer"].update(
+        moment_targets=target,
+        moment_bits=bits,
+        moment_scope="global" if top == "complete" else "pair",
+        moment_feedback=True,
+        moment_first_weight=0.5,
+        moment_second_weight=1,
+    )
+    cfg = Config.model_validate(raw)
+    # Construct the real parameter layout on the meta device, without allocating a 20M replica.
+    from decentralized_llm.models.llama import Llama
+
+    cfg.model.vocab_size = 32000
+    cfg.model.width = 320
+    cfg.model.layers = 8
+    cfg.model.heads = 5
+    cfg.model.ffn_width = 896
+    with torch.device("meta"):
+        model = Llama(cfg.model)
+    layout = tuple(ParameterLayout(k, tuple(p.shape), 0, p.numel(), p.numel()) for k, p in model.named_parameters())
+    policy = moment_exchange(layout, cfg)
+    tensors, params, blocks = {
+        "embedding": (1, 10240000, 40000),
+        "norm": (17, 5440, 34),
+        "embedding_norm": (18, 10245440, 40034),
+        "transformer_matrices": (56, 10158080, 39680),
+        "all": (74, 20403520, 79714),
+    }[target]
+    assert (policy["tensors"], policy["parameters"], policy["blocks"]) == (tensors, params, blocks)
+    message = 2 * (params // 2 + 4 * blocks if bits == 4 else 4 * params)
+    total = 14 * 81614080 + (56 if bits == 4 else 14) * message if top == "complete" else 8 * (81614080 + message)
+    assert policy["total_bytes_sent"] == total
