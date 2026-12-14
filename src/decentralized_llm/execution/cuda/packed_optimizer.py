@@ -284,6 +284,8 @@ class ArenaAdamW:
         self.descriptors = torch.tensor(desc, dtype=torch.int64, device=self.arena.device)
         self.moment_descriptors = self.descriptors
         self.local_descriptors = None
+        self.embedding_config = config.optimizer.embedding_optimizer()
+        self.embedding_descriptors = None
         if config.optimizer.moment_targets != "all":
             from decentralized_llm.algorithms.moment_correction import selected
 
@@ -291,6 +293,12 @@ class ArenaAdamW:
             share = [selected(e, config.optimizer.moment_targets) for e in model.layout]
             shared = [row for row in desc if share[row[0]]]
             local = [row for row in desc if not share[row[0]]]
+            if self.embedding_config is not None:
+                embedding = [row for row in local if selected(model.layout[row[0]], "embedding")]
+                local = [row for row in local if not selected(model.layout[row[0]], "embedding")]
+                if not embedding:
+                    raise ValueError("missing embedding descriptors")
+                self.embedding_descriptors = torch.tensor(embedding, dtype=torch.int64, device=self.arena.device)
             if not shared or not local:
                 raise ValueError("selective moment correction requires shared and local tensors")
             self.moment_descriptors = torch.tensor(shared, dtype=torch.int64, device=self.arena.device)
@@ -438,16 +446,7 @@ class ArenaAdamW:
             maximum,
             triton.next_power_of_2(self.parts),
         )
-        _coefficients[(1,)](
-            self.lr,
-            self.completed,
-            self.finite,
-            self.coefficients,
-            cfg.beta1,
-            cfg.beta2,
-            cfg.weight_decay,
-            enable_fp_fusion=False,
-        )
+        self._set_coefficients(cfg)
         decentralized = self.config.distributed if self.config.distributed.mode == "decentralized" else None
         if decentralized and decentralized.scheme == "awc":
             self.mix(commit=self.ca is None)
@@ -458,9 +457,18 @@ class ArenaAdamW:
         elif cfg.correct_moments:
             from .moment_correction import correct_step
 
-            correct_step(self, cfg)
+            correct_step(self, cfg, self.moment_descriptors)
             if self.local_descriptors is not None:
                 self._apply_adam(cfg, self.local_descriptors)
+            if self.embedding_config is not None:
+                # Clipping and model mixing happen once. Only the embedding may need new bias factors.
+                emb = self.embedding_config
+                if (emb.beta1, emb.beta2) != (cfg.beta1, cfg.beta2):
+                    self._set_coefficients(emb)
+                if emb.correct_moments:
+                    correct_step(self, emb, self.embedding_descriptors)
+                else:
+                    self._apply_adam(emb, self.embedding_descriptors)
         else:
             self._apply_adam(cfg, self.descriptors)
         if self.ca is not None:
@@ -479,6 +487,18 @@ class ArenaAdamW:
             maximum,
             self.config.training.batch_tokens // self.workers,
             triton.next_power_of_2(self.workers),
+        )
+
+    def _set_coefficients(self, cfg):
+        _coefficients[(1,)](
+            self.lr,
+            self.completed,
+            self.finite,
+            self.coefficients,
+            cfg.beta1,
+            cfg.beta2,
+            cfg.weight_decay,
+            enable_fp_fusion=False,
         )
 
     def _apply_adam(self, cfg, descriptors):

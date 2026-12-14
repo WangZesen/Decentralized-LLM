@@ -25,6 +25,10 @@ def moment_exchange(layout: tuple[ParameterLayout, ...], config: Config) -> dict
     opt = config.optimizer
     n = config.distributed.world_size
     entries = [e for e in layout if selected(e, opt.moment_targets)]
+    targets = opt.moment_targets
+    if opt.moment_embedding is not None and opt.moment_embedding.first_weight:
+        entries.extend(e for e in layout if selected(e, "embedding"))
+        targets = "transformer_matrices+embedding"
     count = sum(e.numel for e in entries)
     blocks = sum((e.numel + BLOCK - 1) // BLOCK for e in entries)
     streams = int(opt.moment_first_weight > 0) + int(opt.moment_second_weight > 0)
@@ -39,7 +43,7 @@ def moment_exchange(layout: tuple[ParameterLayout, ...], config: Config) -> dict
     model_bytes = mixing * sum(e.numel for e in layout) * 4
     moment_bytes = messages * streams * per_stream
     return dict(
-        targets=opt.moment_targets,
+        targets=targets,
         bits=bits,
         scope=opt.moment_scope,
         tensors=len(entries),
@@ -68,7 +72,9 @@ def corrected_moments(m: torch.Tensor, v: torch.Tensor, cfg: OptimizerConfig, st
         flat = x.reshape(workers, -1)
         tile = pad(flat, (0, -flat.shape[1] % BLOCK)).reshape(workers, -1, BLOCK)
         levels = (1 << (cfg.moment_bits - int(signed))) - 1
-        scale = tile.abs().amax(dim=-1, keepdim=True) / levels
+        # A Python divisor can become reciprocal multiplication on CUDA, moving exact
+        # half-levels across a rounding boundary. Match the fused kernel's div_rn.
+        scale = tile.abs().amax(dim=-1, keepdim=True) / tile.new_full((), levels)
         decoded = (tile / torch.where(scale > 0, scale, 1)).round().clamp(-levels if signed else 0, levels) * scale
         return decoded.flatten(1)[:, : flat.shape[1]].reshape_as(x)
 

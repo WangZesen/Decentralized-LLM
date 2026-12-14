@@ -162,6 +162,7 @@ def check_gpu(
     *,
     conserve: bool,
     target: str = "all",
+    embedding: dict | None = None,
 ):
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")
@@ -186,7 +187,10 @@ def check_gpu(
         moment_bits=bits,
         moment_targets=target,
         moment_scope=scope,
+        moment_embedding=embedding,
     )
+    if embedding:
+        raw["optimizer"].update(beta1=0.948683298050514, beta2=0.999897114164539)
     cfg = Config.model_validate(raw)
     canonical = initialize_model(cfg)
     cpu = PackedLlama(cfg.model, workers, canonical=canonical)
@@ -344,3 +348,99 @@ def test_layer_payload(tiny_config: Config, top: str, bits: int, target: str):
     message = 2 * (params // 2 + 4 * blocks if bits == 4 else 4 * params)
     total = 14 * 81614080 + (56 if bits == 4 else 14) * message if top == "complete" else 8 * (81614080 + message)
     assert policy["total_bytes_sent"] == total
+
+
+@pytest.mark.cuda
+@pytest.mark.parametrize("local,split", [(False, False), (False, True), (True, True)])
+def test_two_group_gpu(tiny_config: Config, local: bool, split: bool):
+    check_gpu(
+        tiny_config,
+        "pair",
+        4,
+        1,
+        1,
+        True,
+        False,
+        False,
+        False,
+        conserve=False,
+        target="transformer_matrices",
+        embedding=dict(
+            beta1=0.974003746425297 if split else 0.948683298050514,
+            beta2=0.999177209649191 if split else 0.999897114164539,
+            first_weight=0 if local else 1 / 32,
+            second_weight=0 if local else 1 / 16,
+        ),
+    )
+
+
+@pytest.mark.parametrize("local", [False, True])
+def test_mixed_strengths_reproduce_independent_optimizers(tiny_config: Config, local: bool):
+    from decentralized_llm.algorithms.moment_correction import moment_exchange
+
+    raw = tiny_config.model_dump()
+    raw["runtime"]["training_backend"] = "packed"
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology="one_peer_ring", gpus_per_node=4)
+    raw["training"].update(batch_tokens=32, num_accumulation=1)
+    raw["optimizer"].update(
+        moment_targets="transformer_matrices",
+        moment_scope="pair",
+        moment_feedback=True,
+        moment_first_weight=1,
+        moment_second_weight=1,
+        beta1=0.94868,
+        beta2=0.999897,
+    )
+    strong = Config.model_validate(raw)
+    assert "moment_embedding" not in strong.optimizer.recipe()
+    group = dict(beta1=0.974, beta2=0.999177, first_weight=0 if local else 1 / 32, second_weight=0 if local else 1 / 16)
+    raw["optimizer"]["moment_embedding"] = group
+    combined = Config.model_validate(raw)
+    assert combined.optimizer.recipe()["moment_embedding"] == group
+    raw["optimizer"].update(moment_targets="all")
+    with pytest.raises(ValueError, match="moment_embedding"):
+        Config.model_validate(raw)
+    raw["optimizer"].update(
+        moment_targets="transformer_matrices", moment_embedding=dict(group, first_weight=0, second_weight=1)
+    )
+    with pytest.raises(ValueError, match="moment_embedding"):
+        Config.model_validate(raw)
+    raw["optimizer"].update(
+        moment_targets="all" if local else "embedding",
+        moment_embedding=None,
+        beta1=group["beta1"],
+        beta2=group["beta2"],
+        moment_feedback=not local,
+        moment_first_weight=group["first_weight"],
+        moment_second_weight=group["second_weight"],
+    )
+    weak = Config.model_validate(raw)
+    configs = (combined, strong, weak)
+    initial = initialize_model(combined)
+    sims = [PackedAdamW(PackedLlama(c.model, 4, canonical=initial), c) for c in configs]
+    both, matrices, emb = (moment_exchange(sims[0].layout, c) for c in configs)
+    assert both["moment_bytes_sent"] == matrices["moment_bytes_sent"] + emb["moment_bytes_sent"]
+    assert both["tensors"] == matrices["tensors"] + int(not local)
+    gen = torch.Generator().manual_seed(806)
+    for step in range(4):
+        for params in zip(*(s.model.parameters() for s in sims), strict=True):
+            grad = torch.randn(params[0].shape, generator=gen)
+            for param in params:
+                param.grad = grad.clone()
+        for sim, cfg in zip(sims, configs, strict=True):
+            sim.clip_grad_norm_(cfg.optimizer.grad_clip)
+            sim.model.mix_("one_peer_ring", step)
+            if cfg.optimizer.correct_moments:
+                sim.step_corrected(cfg.optimizer, step)
+            else:
+                sim.step()
+        for entry in sims[0].layout:
+            ref = sims[2] if entry.name == "embedding.weight" else sims[1]
+            for a, b in [
+                (sims[0].model.parameter_storage, ref.model.parameter_storage),
+                (sims[0].first_moment_storage, ref.first_moment_storage),
+                (sims[0].second_moment_storage, ref.second_moment_storage),
+            ]:
+                torch.testing.assert_close(
+                    sims[0].model.parameter_view(a, entry), ref.model.parameter_view(b, entry), rtol=1e-5, atol=2e-7
+                )

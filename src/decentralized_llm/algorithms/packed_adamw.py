@@ -104,24 +104,26 @@ class PackedAdamW:
         from decentralized_llm.algorithms.moment_correction import corrected_moments, selected
 
         lr = self.param_groups[0]["lr"]
+        embedding = cfg.embedding_optimizer()
         for entry, parameter in zip(self.layout, self._parameters, strict=True):
+            opt = embedding if embedding is not None and entry.name == "embedding.weight" else cfg
             grad = parameter.grad
             assert grad is not None
             m = self.model.parameter_view(self.first_moment_storage, entry)
             v = self.model.parameter_view(self.second_moment_storage, entry)
-            m.lerp_(grad, 1 - cfg.beta1)
-            v.mul_(cfg.beta2).addcmul_(grad, grad, value=1 - cfg.beta2)
-            share = selected(entry, cfg.moment_targets)
-            corrected_m, corrected_v = corrected_moments(m, v, cfg, step) if share else (m, v)
-            numerator = m if cfg.moment_first_after_update else corrected_m
-            variance = v if cfg.moment_second_after_update else corrected_v
+            m.lerp_(grad, 1 - opt.beta1)
+            v.mul_(opt.beta2).addcmul_(grad, grad, value=1 - opt.beta2)
+            share = opt.correct_moments and selected(entry, opt.moment_targets)
+            corrected_m, corrected_v = corrected_moments(m, v, opt, step) if share else (m, v)
+            numerator = m if opt.moment_first_after_update else corrected_m
+            variance = v if opt.moment_second_after_update else corrected_v
             if len(entry.shape) >= 2:
-                parameter.mul_(1 - lr * cfg.weight_decay)
-            denominator = variance.sqrt().div_((1 - cfg.beta2 ** (step + 1)) ** 0.5).add_(cfg.eps)
-            parameter.addcdiv_(numerator, denominator, value=-lr / (1 - cfg.beta1 ** (step + 1)))
-            if share and cfg.moment_feedback:
+                parameter.mul_(1 - lr * opt.weight_decay)
+            denominator = variance.sqrt().div_((1 - opt.beta2 ** (step + 1)) ** 0.5).add_(opt.eps)
+            parameter.addcdiv_(numerator, denominator, value=-lr / (1 - opt.beta1 ** (step + 1)))
+            if share and opt.moment_feedback:
                 m.copy_(corrected_m)
-            if share and cfg.moment_second_feedback:
+            if share and opt.moment_second_feedback:
                 v.copy_(corrected_v)
         for optimizer, parameters in zip(self.optimizers, self.local_parameters, strict=True):
             for parameter in parameters:

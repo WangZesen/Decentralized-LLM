@@ -76,7 +76,8 @@ def _update(
         if SECOND > 0:
             qv = v
             if BITS != 32:
-                qr = _decoded(tl.sqrt(v), BITS, False)
+                # A one-ULP difference at a half-level can change the transmitted code.
+                qr = _decoded(tl.sqrt_rn(v), BITS, False)
                 qv = qr * qr
             if CONSERVE_SECOND:
                 if PAIR:
@@ -99,13 +100,13 @@ def _update(
         tl.store(V + addr, corrected_v if SECOND_FEEDBACK else v, mask)
 
 
-def correct_step(opt, cfg):
-    _update[(len(opt.moment_descriptors), opt.block // BLOCK)](
+def correct_step(opt, cfg, descriptors):
+    _update[(len(descriptors), opt.block // BLOCK)](
         opt.arena,
         opt.gradients,
         opt.first_moment_storage,
         opt.second_moment_storage,
-        opt.moment_descriptors,
+        descriptors,
         opt.scales,
         opt.finite,
         opt.coefficients,

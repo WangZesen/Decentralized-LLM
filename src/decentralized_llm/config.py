@@ -87,6 +87,15 @@ class DataConfig(StrictModel):
     prepare_validation_tokens: int | None = Field(default=None, gt=0)
 
 
+class EmbeddingMoments(StrictModel):
+    """Adam betas and exchange weights for the tied embedding alongside transformer matrix correction."""
+
+    beta1: float = Field(ge=0, lt=1)
+    beta2: float = Field(ge=0, lt=1)
+    first_weight: float = Field(ge=0, le=1)
+    second_weight: float = Field(ge=0, le=1)
+
+
 class OptimizerConfig(StrictModel):
     name: Literal["adamw", "muon_adamw", "ca_adamw"] = "adamw"
     lr: float = Field(default=1e-3, gt=0)
@@ -106,6 +115,7 @@ class OptimizerConfig(StrictModel):
     moment_second_after_update: bool = False
     moment_conserve_second: bool = False
     moment_targets: Literal["all", "embedding", "norm", "embedding_norm", "transformer_matrices"] = "all"
+    moment_embedding: EmbeddingMoments | None = None
     moment_bits: Literal[4, 8, 32] = 4
     moment_scope: Literal["global", "pair"] = "global"
 
@@ -147,9 +157,27 @@ class OptimizerConfig(StrictModel):
     def uses_teacher(self) -> bool:
         return self.ca_oracle in ("projection", "teacher_sign", "teacher_sign_norm", "sign_accuracy", "momentum_vote")
 
+    def embedding_optimizer(self) -> Self | None:
+        """Resolve the embedding group once per update or before graph capture."""
+        group = self.moment_embedding
+        if group is None:
+            return None
+        return self.model_copy(
+            update=dict(
+                beta1=group.beta1,
+                beta2=group.beta2,
+                moment_first_weight=group.first_weight,
+                moment_second_weight=group.second_weight,
+                moment_targets="embedding",
+                moment_embedding=None,
+            )
+        )
+
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
+        if self.moment_embedding is None:
+            exclude.add("moment_embedding")
         if self.moment_targets == "all":
             exclude.add("moment_targets")
         if not self.correct_moments:
@@ -422,6 +450,13 @@ class Config(StrictModel):
         opt = self.optimizer
         if opt.moment_targets != "all" and not opt.correct_moments:
             raise ValueError("moment_targets requires at least one active moment correction")
+        if (group := opt.moment_embedding) is not None:
+            if opt.moment_targets != "transformer_matrices" or not (
+                opt.moment_first_weight and opt.moment_second_weight
+            ):
+                raise ValueError("moment_embedding requires both transformer_matrices corrections")
+            if bool(group.first_weight) != bool(group.second_weight):
+                raise ValueError("moment_embedding requires two positive weights or two zeros for local AdamW")
         if opt.moment_feedback and not opt.moment_first_weight:
             raise ValueError("moment feedback requires a positive first-moment weight")
         if opt.moment_second_feedback and not opt.moment_second_weight:
@@ -434,7 +469,9 @@ class Config(StrictModel):
         # transfer to avoid subtracting more than the worker's local variance.
         if opt.moment_conserve_second:
             limit = 0.5 if opt.moment_scope == "pair" else 0.25
-            if not 0 < opt.moment_second_weight <= limit:
+            if not 0 < opt.moment_second_weight <= limit or (
+                opt.moment_embedding is not None and opt.moment_embedding.second_weight > limit
+            ):
                 raise ValueError(f"sum-preserving variance exchange requires a weight in (0, {limit}]")
         if opt.correct_moments and (
             opt.name != "adamw"

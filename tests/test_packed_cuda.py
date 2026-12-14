@@ -311,3 +311,21 @@ def test_nonfinite_teacher_rejects_all_worker_updates(tiny_config: Config):
     assert not opt.first_moment_storage.count_nonzero() and not opt.second_moment_storage.count_nonzero()
     for k, v in opt.ca.tensors().items():
         assert torch.equal(v, state[k])
+
+
+@pytest.mark.parametrize("local", [False, True])
+def test_captured_embedding_override(tiny_config: Config, local: bool):
+    raw = tiny_config.model_dump()
+    raw["optimizer"].update(
+        moment_targets="transformer_matrices",
+        moment_scope="pair",
+        moment_feedback=True,
+        moment_first_weight=1,
+        moment_second_weight=1,
+        moment_embedding=dict(
+            beta1=0.974, beta2=0.999177, first_weight=0 if local else 1 / 32, second_weight=0 if local else 1 / 16
+        ),
+    )
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology="one_peer_ring")
+    raw["runtime"]["training_backend"] = "packed"
+    check_capture(Config.model_validate(raw), "awc", "decentralized", 0.0)
