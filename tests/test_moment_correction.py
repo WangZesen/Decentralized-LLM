@@ -161,6 +161,7 @@ def check_gpu(
     store_v: bool,
     *,
     conserve: bool,
+    target: str = "all",
 ):
     if not torch.cuda.is_available():
         pytest.skip("CUDA required")
@@ -168,8 +169,10 @@ def check_gpu(
 
     raw = tiny_config.model_dump()
     raw["runtime"]["training_backend"] = "packed"
-    topology = "complete" if conserve and scope == "global" else "one_peer_ring"
-    workers = 8 if topology == "complete" else 4
+    topology = "complete" if (conserve or target != "all") and scope == "global" else "one_peer_ring"
+    workers = 8 if topology == "complete" or target != "all" else 4
+    if target != "all":
+        raw["model"]["vocab_size"] = 553  # cross descriptor and quantization block boundaries
     raw["distributed"].update(mode="decentralized", scheme="awc", topology=topology, gpus_per_node=workers)
     raw["training"].update(batch_tokens=32, num_accumulation=1)
     raw["optimizer"].update(
@@ -181,6 +184,7 @@ def check_gpu(
         moment_second_after_update=after_v,
         moment_conserve_second=conserve,
         moment_bits=bits,
+        moment_targets=target,
         moment_scope=scope,
     )
     cfg = Config.model_validate(raw)
@@ -209,3 +213,89 @@ def check_gpu(
             (ref.second_moment_storage, opt.second_moment_storage),
         ):
             torch.testing.assert_close(a, b.cpu(), atol=2e-6, rtol=2e-4)
+
+
+TARGETS = ("embedding", "norm", "embedding_norm", "transformer_matrices")
+
+
+@pytest.mark.cuda
+@pytest.mark.parametrize("scope", ["global", "pair"])
+@pytest.mark.parametrize("bits", [4, 32])
+@pytest.mark.parametrize("target", TARGETS)
+def test_selected_gpu(tiny_config: Config, scope: str, bits: int, target: str):
+    check_gpu(
+        tiny_config,
+        scope,
+        bits,
+        0.5,
+        1.0 if scope == "pair" else 0.25,
+        True,
+        False,
+        False,
+        False,
+        conserve=False,
+        target=target,
+    )
+
+
+@pytest.mark.parametrize("target", TARGETS)
+@pytest.mark.parametrize("bits", [4, 32])
+@pytest.mark.parametrize("scope", ["global", "pair"])
+def test_selected_updates(tiny_config: Config, scope: str, bits: int, target: str):
+    """Given identical inputs, every entry matches either the full correction or local AdamW."""
+    raw = tiny_config.model_dump()
+    raw["runtime"]["training_backend"] = "packed"
+    top = "complete" if scope == "global" else "one_peer_ring"
+    raw["distributed"].update(mode="decentralized", scheme="awc", topology=top, gpus_per_node=4)
+    raw["training"].update(batch_tokens=32, num_accumulation=1)
+    raw["optimizer"].update(
+        moment_targets=target,
+        moment_bits=bits,
+        moment_scope=scope,
+        moment_feedback=True,
+        moment_first_weight=0.5,
+        moment_second_weight=1.0 if scope == "pair" else 0.25,
+    )
+    cfg = Config.model_validate(raw)
+    full = cfg.model_copy(deep=True)
+    full.optimizer.moment_targets = "all"
+    local = full.model_copy(deep=True)
+    local.optimizer.moment_first_weight = local.optimizer.moment_second_weight = 0
+    local.optimizer.moment_feedback = False
+    assert "moment_targets" not in full.optimizer.recipe()
+    assert cfg.optimizer.recipe()["moment_targets"] == target
+    assert "moment_targets" not in local.optimizer.recipe()
+    raw["optimizer"].update(moment_first_weight=0, moment_second_weight=0, moment_feedback=False)
+    with pytest.raises(ValueError, match="moment_targets"):
+        Config.model_validate(raw)
+    model = initialize_model(cfg)
+    sims = [PackedAdamW(PackedLlama(cfg.model, 4, canonical=model), c) for c in (cfg, full, local)]
+    gen = torch.Generator().manual_seed(971)
+    for step in range(3):
+        for params in zip(*(s.model.parameters() for s in sims), strict=True):
+            grad = torch.randn(params[0].shape, generator=gen)
+            for p in params:
+                p.grad = grad.clone()
+        for sim, c in zip(sims, (cfg, full, local), strict=True):
+            sim.clip_grad_norm_(cfg.optimizer.grad_clip)
+            sim.model.mix_(top, step)
+            if c.optimizer.correct_moments:
+                sim.step_corrected(c.optimizer, step)
+            else:
+                sim.step()
+        for e in sims[0].layout:
+            group = (
+                "embedding"
+                if e.name == "embedding.weight"
+                else ("norm" if len(e.shape) == 1 else "transformer_matrices")
+            )
+            shared = group == target or (target == "embedding_norm" and group in ("embedding", "norm"))
+            ref = sims[1] if shared else sims[2]
+            for a, b in [
+                (sims[0].model.parameter_storage, ref.model.parameter_storage),
+                (sims[0].first_moment_storage, ref.first_moment_storage),
+                (sims[0].second_moment_storage, ref.second_moment_storage),
+            ]:
+                torch.testing.assert_close(
+                    sims[0].model.parameter_view(a, e), ref.model.parameter_view(b, e), rtol=1e-5, atol=2e-7
+                )

@@ -27,6 +27,29 @@ def test_captured_update_parity(
     mode: Literal["ddp", "decentralized"],
     gamma: float,
 ) -> None:
+    check_capture(tiny_config, scheme, mode, gamma)
+
+
+@pytest.mark.parametrize("scope", ["global", "pair"])
+@pytest.mark.parametrize("bits", [4, 32])
+def test_captured_selective_moments(tiny_config: Config, scope: str, bits: int) -> None:
+    raw = tiny_config.model_dump()
+    raw["optimizer"].update(
+        moment_targets="embedding_norm",
+        moment_scope=scope,
+        moment_bits=bits,
+        moment_feedback=True,
+        moment_first_weight=0.5,
+        moment_second_weight=1.0 if scope == "pair" else 0.25,
+    )
+    raw["distributed"].update(
+        mode="decentralized", scheme="awc", topology="complete" if scope == "global" else "one_peer_ring"
+    )
+    raw["runtime"]["training_backend"] = "packed"
+    check_capture(Config.model_validate(raw), "awc", "decentralized", 0.0)
+
+
+def check_capture(tiny_config: Config, scheme: str, mode: str, gamma: float) -> None:
     from decentralized_llm.execution.cuda.capture import CapturedUpdate
     from decentralized_llm.execution.cuda.packed_optimizer import ArenaAdamW
 
@@ -35,7 +58,11 @@ def test_captured_update_parity(
         training_backend="packed", device="cuda", amp=True, deterministic=False, fused_optimizer=False
     )
     raw["distributed"].update(
-        mode=mode, scheme=scheme, gpus_per_node=4, topology="one_peer_exponential", error_feedback_gamma=gamma
+        mode=mode,
+        scheme=scheme,
+        gpus_per_node=4,
+        topology=tiny_config.distributed.topology if tiny_config.optimizer.correct_moments else "one_peer_exponential",
+        error_feedback_gamma=gamma,
     )
     raw["training"].update(batch_tokens=64, num_accumulation=2)
     cfg = Config.model_validate(raw)
@@ -111,7 +138,10 @@ def test_captured_update_parity(
         ordinary.clip_grad_norm_(cfg.optimizer.grad_clip)
         if mode == "decentralized" and scheme == "awc":
             reference.mix_(cfg.distributed.topology, step)
-        ordinary.step()
+        if cfg.optimizer.correct_moments:
+            ordinary.step_corrected(cfg.optimizer, step)
+        else:
+            ordinary.step()
         if mode == "decentralized" and scheme == "atc":
             reference.mix_(cfg.distributed.topology, step)
         engine.execute(batches.__next__, lambda: None, step * blocks, (step + 1) * blocks, lr)

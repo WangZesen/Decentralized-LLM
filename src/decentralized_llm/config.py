@@ -105,6 +105,7 @@ class OptimizerConfig(StrictModel):
     moment_first_after_update: bool = False
     moment_second_after_update: bool = False
     moment_conserve_second: bool = False
+    moment_targets: Literal["all", "embedding", "norm", "embedding_norm", "transformer_matrices"] = "all"
     moment_bits: Literal[4, 8, 32] = 4
     moment_scope: Literal["global", "pair"] = "global"
 
@@ -149,6 +150,8 @@ class OptimizerConfig(StrictModel):
     def recipe(self) -> dict:
         """Effective settings, preserving recipe identities from before Muon existed."""
         exclude = {"name", "muon_lr_ratio", "muon_momentum"} if self.name == "adamw" else set()
+        if self.moment_targets == "all":
+            exclude.add("moment_targets")
         if not self.correct_moments:
             exclude.update(name for name in type(self).model_fields if name.startswith("moment_"))
         for field in (
@@ -417,6 +420,8 @@ class Config(StrictModel):
         ):
             raise ValueError("a fixed accuracy applies only to shared and independent corruption")
         opt = self.optimizer
+        if opt.moment_targets != "all" and not opt.correct_moments:
+            raise ValueError("moment_targets requires at least one active moment correction")
         if opt.moment_feedback and not opt.moment_first_weight:
             raise ValueError("moment feedback requires a positive first-moment weight")
         if opt.moment_second_feedback and not opt.moment_second_weight:

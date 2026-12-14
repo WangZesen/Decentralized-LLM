@@ -100,12 +100,12 @@ def _update(
 
 
 def correct_step(opt, cfg):
-    _update[(len(opt.descriptors), opt.block // BLOCK)](
+    _update[(len(opt.moment_descriptors), opt.block // BLOCK)](
         opt.arena,
         opt.gradients,
         opt.first_moment_storage,
         opt.second_moment_storage,
-        opt.descriptors,
+        opt.moment_descriptors,
         opt.scales,
         opt.finite,
         opt.coefficients,

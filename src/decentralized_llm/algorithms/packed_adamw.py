@@ -101,7 +101,7 @@ class PackedAdamW:
 
     @torch.no_grad()
     def step_corrected(self, cfg: OptimizerConfig, step: int):
-        from decentralized_llm.algorithms.moment_correction import corrected_moments
+        from decentralized_llm.algorithms.moment_correction import corrected_moments, selected
 
         lr = self.param_groups[0]["lr"]
         for entry, parameter in zip(self.layout, self._parameters, strict=True):
@@ -111,16 +111,17 @@ class PackedAdamW:
             v = self.model.parameter_view(self.second_moment_storage, entry)
             m.lerp_(grad, 1 - cfg.beta1)
             v.mul_(cfg.beta2).addcmul_(grad, grad, value=1 - cfg.beta2)
-            corrected_m, corrected_v = corrected_moments(m, v, cfg, step)
+            share = selected(entry, cfg.moment_targets)
+            corrected_m, corrected_v = corrected_moments(m, v, cfg, step) if share else (m, v)
             numerator = m if cfg.moment_first_after_update else corrected_m
             variance = v if cfg.moment_second_after_update else corrected_v
             if len(entry.shape) >= 2:
                 parameter.mul_(1 - lr * cfg.weight_decay)
             denominator = variance.sqrt().div_((1 - cfg.beta2 ** (step + 1)) ** 0.5).add_(cfg.eps)
             parameter.addcdiv_(numerator, denominator, value=-lr / (1 - cfg.beta1 ** (step + 1)))
-            if cfg.moment_feedback:
+            if share and cfg.moment_feedback:
                 m.copy_(corrected_m)
-            if cfg.moment_second_feedback:
+            if share and cfg.moment_second_feedback:
                 v.copy_(corrected_v)
         for optimizer, parameters in zip(self.optimizers, self.local_parameters, strict=True):
             for parameter in parameters:

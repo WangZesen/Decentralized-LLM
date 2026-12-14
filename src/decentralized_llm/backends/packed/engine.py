@@ -56,6 +56,10 @@ class PackedBackend:
             )
             self.capture.prepare()
         self.execution.policy["update_capture"] = self.capture is not None
+        if self.config.optimizer.correct_moments:
+            from decentralized_llm.algorithms.moment_correction import moment_exchange
+
+            self.execution.policy["moment_exchange"] = moment_exchange(self.model.layout, self.config)
 
     def arrange(self, tensor: torch.Tensor) -> torch.Tensor:
         # The global sampler orders position r, r+N, ... onto worker r.

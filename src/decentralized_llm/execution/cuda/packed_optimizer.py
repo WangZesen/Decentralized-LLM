@@ -282,6 +282,19 @@ class ArenaAdamW:
             for offset in range(0, entry.numel, self.block)
         ]
         self.descriptors = torch.tensor(desc, dtype=torch.int64, device=self.arena.device)
+        self.moment_descriptors = self.descriptors
+        self.local_descriptors = None
+        if config.optimizer.moment_targets != "all":
+            from decentralized_llm.algorithms.moment_correction import selected
+
+            # Gather every gradient. Partition only the Adam update, once before CUDA capture.
+            share = [selected(e, config.optimizer.moment_targets) for e in model.layout]
+            shared = [row for row in desc if share[row[0]]]
+            local = [row for row in desc if not share[row[0]]]
+            if not shared or not local:
+                raise ValueError("selective moment correction requires shared and local tensors")
+            self.moment_descriptors = torch.tensor(shared, dtype=torch.int64, device=self.arena.device)
+            self.local_descriptors = torch.tensor(local, dtype=torch.int64, device=self.arena.device)
         self.layer_ranges = []
         self.layer_energies = self.layer_scales = self.layer_ids = None
         if self.ca and config.optimizer.ca_granularity == "layer":
@@ -446,8 +459,10 @@ class ArenaAdamW:
             from .moment_correction import correct_step
 
             correct_step(self, cfg)
+            if self.local_descriptors is not None:
+                self._apply_adam(cfg, self.local_descriptors)
         else:
-            self._apply_adam(cfg)
+            self._apply_adam(cfg, self.descriptors)
         if self.ca is not None:
             self.ca.previous_lr.copy_(torch.where(self.finite != 0, self.lr, self.ca.previous_lr))
         if decentralized and decentralized.scheme == "atc":
@@ -466,14 +481,14 @@ class ArenaAdamW:
             triton.next_power_of_2(self.workers),
         )
 
-    def _apply_adam(self, cfg):
+    def _apply_adam(self, cfg, descriptors):
         adam_args = (
             self.arena,
             self.gradients,
             self.first_moment_storage,
             self.second_moment_storage,
             self.previous_update if self.previous_update is not None else self.arena,
-            self.descriptors,
+            descriptors,
             self.scales,
             self.finite,
             self.coefficients,
@@ -484,7 +499,7 @@ class ArenaAdamW:
             cfg.eps,
             self.block,
         )
-        launch = _adam[(len(self.descriptors), self.workers)]
+        launch = _adam[(len(descriptors), self.workers)]
         ca_args: dict[str, Any] = dict(
             CA=self.ca is not None,
             N=self.workers,
