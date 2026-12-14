@@ -1,0 +1,196 @@
+{
+  "training": {
+    "source_commit": "833fa6a5f19a9e447677920655f80c935e22452c",
+    "account": "naiss2026-3-205-gpu",
+    "preset": "20m",
+    "baselines": [
+      {
+        "vocab": 32000,
+        "topology": "ring",
+        "study": "20m-awc-8w-ring-512c-128bs-20tpp-lr-wd-betas-warmup4",
+        "cache": "e4c79d321adf7c4140a33d7f2413c0c7f88979cc7364a8ec3f82ad43e37d7c93",
+        "winner": {
+          "id": "9ec1bb47d505767db2f1bf2ab04cd97bccd73466f5c4c24203e6f7e01ec9d0f9",
+          "values": {
+            "optimizer.lr": 0.015625,
+            "optimizer.weight_decay": 0.05,
+            "optimizer.beta1": 0.974003746425297,
+            "optimizer.beta2": 0.999794238914572
+          },
+          "labels": {
+            "optimizer.lr": {
+              "value": 0.015625,
+              "expression": "2^-6",
+              "base": 2.0,
+              "exponent": -6.0
+            },
+            "optimizer.beta1": {
+              "value": 0.974003746425297,
+              "expression": "0.9^0.25",
+              "base": 0.9,
+              "exponent": 0.25
+            },
+            "optimizer.beta2": {
+              "value": 0.999794238914572,
+              "expression": "0.9^0.001953125",
+              "base": 0.9,
+              "exponent": 0.001953125
+            }
+          },
+          "mean_loss": 3.5734143847101554,
+          "std_loss": 0.0004936748925799384,
+          "seeds": [
+            {
+              "seed": 42,
+              "loss": 3.5729286840725516,
+              "trial_id": "c4a0102784a4e429e76321f4e5d2ec7af44b93d43ee2fc56264a51ce41f758d1"
+            },
+            {
+              "seed": 43,
+              "loss": 3.573398805023855,
+              "trial_id": "303e58d8eee95c93984b8d30c42a4435e2283aebf14094d025bd8e0ea0963161"
+            },
+            {
+              "seed": 44,
+              "loss": 3.5739156650340598,
+              "trial_id": "774980b2526d34baa2080a58ffe9556a98549cc1f55439e994070009722976ff"
+            }
+          ]
+        },
+        "sha256": {
+          "winner.yaml": "da34e891c693bec7d784427c256fe1ffab1cfffc1a5333a3fcfb9c33a54b276c",
+          "report.json": "8dc89fd4a9c98ea971082a1dcecaaade3af7a56cdbbe39e14d5b56e1bc0c0618"
+        }
+      }
+    ],
+    "research_note_sha256": "7bff4dca796e25868e7328e53bf3786819c5e52817645859ce3733086e11e835"
+  },
+  "source_sha256": "a193592a5e76aecf5787688746b8c676e813f1a73c6bcb5acdf354537aa51436",
+  "manifests": {
+    "screen": "e9c048a4acee0ec11a7de10269e43d7d561321b118ca239830c59f7cbec7cce3",
+    "refine": "f5dc034dd09d4a830c24d3db487d8588d39d18e850d186993847ad5e829add42",
+    "finalists": "4130be0084b1244300c53189faa7a777d9600dce6f46f1f2a65ee84d0282e1d1",
+    "confirmation": "b766c032ad0573e547ab6949dedaa85dd8a8b19db8ac772d7584700d4b80b016"
+  },
+  "archived_sha256": {
+    "layer_ledger": "5753e5eb1bc4f9d56bb0e80a95b2cd4d455871a75ac651da322cabb288399458",
+    "sync_ledger": "c8fd30d3c4ba026bcbe6879cba541af84500c673ac01007648bbff75a84cafb2",
+    "sources": {
+      "tuning-20m-32000-message4": "7ecfe165ba26a9fe3681c8ca492ed7e76686764af746016d4be06ea1099dc7c8",
+      "moment-correction-20m": "7153a11962b8154a72653346a1b06b891726380966ca2ccdc8a2f9f66f661976",
+      "layer-moments-20m": "a193592a5e76aecf5787688746b8c676e813f1a73c6bcb5acdf354537aa51436"
+    }
+  },
+  "recipes": {
+    "transformer_matrices": {
+      "awc": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.974003746425297,
+        "beta2": 0.999794238914572
+      },
+      "initial": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.974003746425297,
+        "beta2": 0.999794238914572,
+        "moment_targets": "transformer_matrices",
+        "moment_scope": "pair",
+        "moment_feedback": true,
+        "moment_bits": 4,
+        "moment_first_weight": 0.5,
+        "moment_second_weight": 1.0
+      },
+      "matched_awc": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.948683298050514,
+        "beta2": 0.999897114164539
+      },
+      "optimizer_only": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.948683298050514,
+        "beta2": 0.999897114164539,
+        "moment_targets": "transformer_matrices",
+        "moment_scope": "pair",
+        "moment_feedback": true,
+        "moment_bits": 4,
+        "moment_first_weight": 0.5,
+        "moment_second_weight": 1.0
+      },
+      "tuned": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.948683298050514,
+        "beta2": 0.999897114164539,
+        "moment_targets": "transformer_matrices",
+        "moment_scope": "pair",
+        "moment_feedback": true,
+        "moment_bits": 4,
+        "moment_first_weight": 1.0,
+        "moment_second_weight": 1.0
+      }
+    },
+    "embedding": {
+      "awc": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.974003746425297,
+        "beta2": 0.999794238914572
+      },
+      "initial": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.974003746425297,
+        "beta2": 0.999794238914572,
+        "moment_targets": "embedding",
+        "moment_scope": "pair",
+        "moment_feedback": true,
+        "moment_bits": 4,
+        "moment_first_weight": 0.5,
+        "moment_second_weight": 1.0
+      },
+      "matched_awc": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.974003746425297,
+        "beta2": 0.999177209649191
+      },
+      "optimizer_only": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.974003746425297,
+        "beta2": 0.999177209649191,
+        "moment_targets": "embedding",
+        "moment_scope": "pair",
+        "moment_feedback": true,
+        "moment_bits": 4,
+        "moment_first_weight": 0.5,
+        "moment_second_weight": 1.0
+      },
+      "tuned": {
+        "name": "adamw",
+        "lr": 0.015625,
+        "weight_decay": 0.05,
+        "beta1": 0.974003746425297,
+        "beta2": 0.999177209649191,
+        "moment_targets": "embedding",
+        "moment_scope": "pair",
+        "moment_feedback": true,
+        "moment_bits": 4,
+        "moment_first_weight": 0.03125,
+        "moment_second_weight": 0.0625
+      }
+    }
+  }
+}
