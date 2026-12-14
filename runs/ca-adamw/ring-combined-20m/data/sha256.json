@@ -1,0 +1,11 @@
+{
+  "data/comparisons.csv": "604bc10deb0c94a446627f54fd99412de2e1ad1f1bc6e7e3aac156942d993f8b",
+  "data/inputs.json": "80a3ebfb44e162ad1a931ac1614fc4e0aca39986aa90d1a5c21286027ea9ba73",
+  "data/means.csv": "691891bdcef17ba202e0b27ccdfa9c0b2501bf8cc846dda256dd4abf81fc2083",
+  "data/paired-gains.csv": "0d4f892b4fa552924b3c4d2b479cf31254016e79f4dfdb6868091cc81cedb356",
+  "data/slurm-jobs.csv": "f6c20f979626551848215e0015ac6af249d8b9cdb11937dff09265b6785909eb",
+  "data/trials.csv": "7115b1c0257a70177a6dc4b4bb495d1c6c26d2f1dc7ae46206c89c29b9f4705f",
+  "figures/paired-gains.svg": "f88c8154228ba2185cb2108be4302deefc4688ee2bdbffe23cfa72dec2f3663f",
+  "plan.md": "1832350c611d2df5fa1c60cd91558c2d0dfe13b63c1c40933bea5b587e232c4d",
+  "results.md": "f13a69fb133825f634bde45e1a49886299a5eb07adb6c6b9e5b49fbebc60ae26"
+}
