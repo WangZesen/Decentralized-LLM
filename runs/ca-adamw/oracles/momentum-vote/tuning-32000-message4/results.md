@@ -76,3 +76,35 @@ PYTHONPATH=src:scripts .venv-x86_64/bin/python scripts/report_ca_message4_tuning
   runs/ca-momentum/tuning-32000-message4 \
   runs/ca-adamw/oracles/momentum-vote/tuning-32000-message4
 ```
+
+## How far apart were the worker models?
+
+On the 32K tokenizer, the tuned 4-bit vote reduced mean consensus error by **62% on complete, 74% on the ring with an all-worker vote, and 66% on the ring with a neighbor vote**. At each checkpoint, consensus error is the mean Euclidean distance of the eight workers’ parameter vectors from their average, in absolute parameter units. The table averages this quantity over the same 16 confirmation seeds for each method. The training-wide mean gives each of the 40 epoch-end checkpoints equal weight.
+
+| Topology and voters | AWC, 40-epoch mean | 4-bit, 40-epoch mean | Reduction | AWC, epoch 20 | 4-bit, epoch 20 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Complete, all eight | 5.709 | 2.155 | 62.3% | 8.264 | 3.052 |
+| Ring, all eight | 13.827 | 3.632 | 73.7% | 20.315 | 4.961 |
+| Ring, current pair | 13.827 | 4.732 | 65.8% | 20.315 | 6.732 |
+
+Across all 16 seeds, the vote had lower error at each of the first 39 checkpoints in every comparison. The last update used zero learning rate. Complete mixing then gave exactly zero for both methods. On the ring, the final mean was 0.000220 for AWC, 0.0000453 for the all-worker vote and 0.0000620 for the neighbor vote. With identical tuned ring optimizer settings, the all-worker vote gave 23% lower training-wide disagreement than the neighbor vote.
+
+The tuned 4-bit recipes used half the AWC peak learning rate (0.015625 versus 0.03125). To isolate the vote at one common recipe, the seed-42 screen also ran it at AWC’s own learning rate, weight decay and both betas. The 40-epoch mean then fell from 5.706 to 4.067 on complete (29%), from 13.784 to 10.385 with ring-wide voting (25%), and from 13.784 to 13.154 with ring-neighbor voting (5%). On that single seed, all three votes had slightly higher final validation loss than AWC despite their lower disagreement. This control supports an effect of voting on worker agreement and leaves the contribution of agreement to the held-out loss gains unresolved.
+
+For context, the earlier 8,192-vocabulary confirmation runs gave mean-error reductions of 29% on complete (2.334 to 1.652, 16 seeds), 65% with ring-wide voting (9.768 to 3.466, 32 seeds), and 7% with ring-neighbor voting (9.768 to 9.054, 32 seeds). The evidence table includes paired trial IDs, raw metric-file hashes and per-seed values for both vocabularies and the 32K screening control. [Per-seed consensus errors](data/consensus-by-seed.csv)
+
+## What changes when AWC and the vote use identical hyperparameters?
+
+The earlier momentum-vote study included an ordinary AWC AdamW control, labeled `off`, for each inherited voting recipe. Each comparison below uses the same 16 confirmation seeds (53–68), data, LR schedule, weight decay, betas and gradient clipping within each pair. The comparison measures the effect of enabling the four-bit vote. Consensus error is the average of the 40 epoch-end measurements. Loss is full-validation cross-entropy in nats/token.
+
+| 32K topology and voters | AWC consensus error | 4-bit consensus error | Reduction | AWC loss | 4-bit loss | Paired loss gain, individual 95% CI |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Complete, all eight | 2.985 | 2.155 | 27.8% | 3.89910 | 3.88177 | 0.01733 [0.01395, 0.02071] |
+| Ring, all eight | 4.825 | 3.558 | 26.3% | 3.92027 | 3.90728 | 0.01300 [0.00962, 0.01637] |
+| Ring, current pair | 4.825 | 4.652 | 3.6% | 3.92027 | 3.91702 | 0.00325 [0.00097, 0.00553] |
+
+All three voters reduced mean consensus error on 16/16 seeds. Validation loss fell on 16/16 complete seeds and 15/16 seeds for each ring vote. The loss intervals use a paired Student interval across seeds. The all-worker ring vote reduced disagreement substantially more than the neighbor vote even though they used the same optimizer settings and the same alternating-ring parameter mixing.
+
+The common 32K settings were peak LR 0.015625, WD 0.1 and β₂ 0.9967129. β₁ was 0.9486833 on complete and 0.9740037 on the ring. This is the selected four-bit recipe on complete and the inherited four-bit recipe on the ring. The separately tuned ring votes used WD 0.2. The seed-42 comparison above answers a different question by fixing the optimizer at the independently tuned AWC settings, including peak LR 0.03125.
+
+The 8,192-vocabulary study also has matched controls. At its inherited settings, the reduction was 29.1% on complete (16 seeds), 26.4% on the ring with an all-worker vote (32 seeds), and 3.9% on the ring with a neighbor vote (32 seeds). The evidence table includes the settings, paired trial IDs, metric-file hashes and validation losses for both vocabularies. [Matched per-seed measurements](data/matched-recipe-consensus.csv)
